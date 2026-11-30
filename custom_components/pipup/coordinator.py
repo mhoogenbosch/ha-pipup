@@ -31,6 +31,7 @@ from .adb import (
     KEYCODE_WAKEUP,
     adb_ready,
     async_adb_close_dialogs,
+    async_adb_screensaver,
     async_adb_key,
     auto_update_installs,
     valid_adb_keycode,
@@ -491,7 +492,19 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 and bool(media.get("package"))
             )
             if session or not adb_ready(options, data):
-                return await self.client.key(key)
+                answer = await self.client.key(key)
+                if answer.get("session") is False:
+                    # 2.1.0b3 (PiPup #95): app >= 1.1.0-beta.3 says no session took the key,
+                    # so the 200 only means it was sent. ADB presses it in the app on screen
+                    # where it can; otherwise say so instead of a quiet success.
+                    if adb_ready(options, data):
+                        return await self._async_adb_key(key, ADB_MEDIA_KEYS[key])
+                    _LOGGER.warning(
+                        "PiPup %s: %s was sent as a media key, but no media session took it; "
+                        "the app on screen may ignore it",
+                        self.config_entry.title, key,
+                    )
+                return answer
             return await self._async_adb_key(key, ADB_MEDIA_KEYS[key])
         # 2.1.0b1 (PiPup #95): the remote's other buttons
         if key == "wakeup":
@@ -507,6 +520,8 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return await self.client.key(key)
         if key == "close_dialogs":
             return await self._async_adb_close_dialogs()
+        if key == "screensaver":
+            return await self._async_adb_screensaver()
         adb_key = ADB_NAMED_KEYS.get(key, key)
         if not valid_adb_keycode(adb_key):
             raise PiPupError(f"unknown key {key}")
@@ -554,6 +569,21 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise PiPupError(f"close_dialogs over ADB failed: {err}") from err
         _LOGGER.debug("PiPup %s: close_dialogs over ADB: %s", self.config_entry.title, out)
         return {"ok": True, "message": "closed the system dialogs over ADB", "via": "adb"}
+
+    async def _async_adb_screensaver(self) -> dict[str, Any]:
+        """Start the screensaver over ADB (2.1.0b3, PiPup #95): an app cannot."""
+        self._require_adb("screensaver")
+        try:
+            out = await async_adb_screensaver(
+                self.hass, self.client.host, self.config_entry.options
+            )
+        except AdbError as err:
+            raise PiPupError(f"screensaver over ADB failed: {err}") from err
+        if "Error" in out:
+            # `am start` exits 0 when the activity does not exist; it says so in its output
+            raise PiPupError(f"this TV did not start its screensaver: {out.strip()}")
+        _LOGGER.debug("PiPup %s: screensaver over ADB: %s", self.config_entry.title, out)
+        return {"ok": True, "message": "started the screensaver over ADB", "via": "adb"}
 
     async def _async_wakeup(self) -> dict[str, Any]:
         """Wake the screen and end the screensaver, without pressing anything else.

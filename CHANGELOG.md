@@ -9,6 +9,21 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.1.0b3] — 2026-11-30 (test release: popup width, honest media keys, the screensaver)
+Pre-release for testing *(app 1.1.0-beta.3)*; HACS only offers it with *Show beta versions* on.
+### Added
+- **`popup_width` on `pipup.show`** (PiPup #101, asked by @vMoff) and a per-TV *Default popup width*:
+  a fixed width in px, the text wraps and the height follows. `0` in a call leaves the width to the
+  content. Needs app 1.1.0-beta.3; older apps ignore it.
+- **`screensaver` for `pipup.send_key`** (PiPup #95, @Ltek): starts the screensaver over ADB
+  (`am start -n com.android.systemui/.Somnambulator`, tested by @Ltek on a TCL and a SHIELD). A TV
+  without that screen gives an error.
+### Changed
+- **A media key no session took is no longer a quiet success** (PiPup #95). App 1.1.0-beta.3 answers
+  `session: false` when it could only send a media key event. ha-pipup then presses the key over ADB on a
+  TV with a tested ADB setup, and logs a warning otherwise. With that app, `media_seek` and `pipup.seek`
+  fail when no session plays, instead of seeking another app's stopped session (Plex on a SHIELD).
+
 ## [v2.1.0b2] — 2026-11-27 (test release for PiPup #95: quicker keys over ADB, a second wake)
 Pre-release for testing *(app 1.1.0-beta.2)*; HACS only offers it with *Show beta versions* on. After
 @Ltek's test of 2.1.0b1 on a TCL Google TV (Android 14, #66).
@@ -704,6 +719,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3
 [v2.1.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b2
 [v2.1.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b1
 [v2.0.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0

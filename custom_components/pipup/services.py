@@ -41,6 +41,7 @@ from .const import (
     ATTR_ANIMATION,
     ATTR_STACK,
     ATTR_BUTTON_SIZE,
+    ATTR_POPUP_WIDTH,
     ATTR_BUTTON_BORDER_COLOR,
     ATTR_BUTTON_COLOR,
     ATTR_BUTTON_CORNER_RADIUS,
@@ -127,6 +128,7 @@ from .const import (
     CONF_DEFAULT_STACK,
     CONF_DEFAULT_VIDEO_DECODER,
     CONF_DEFAULT_BUTTON_SIZE,
+    CONF_DEFAULT_POPUP_WIDTH,
     CONF_DEFAULT_DISMISS_SCREENSAVER,
     CONF_DEFAULT_ICON_WIDTH,
     CONF_DEFAULT_SOUND,
@@ -222,6 +224,8 @@ SHOW_SCHEMA = vol.Schema(
         vol.Optional(ATTR_MEDIA_FULL_BLEED): cv.boolean,
         vol.Optional(ATTR_BUTTONS_INLINE): cv.boolean,
         vol.Optional(ATTR_BUTTON_SIZE): vol.All(vol.Coerce(float), vol.Range(min=4, max=96)),
+        # 2.1.0b3 (PiPup #101): fixed popup width in px (app >= 1.1.0-beta.3); 0 = follow the content
+        vol.Optional(ATTR_POPUP_WIDTH): vol.All(vol.Coerce(int), vol.Range(min=0, max=3840)),
         vol.Optional(ATTR_BUTTON_COLOR): vol.Match(COLOR_REGEX),
         vol.Optional(ATTR_BUTTON_FOCUS_COLOR): vol.Match(COLOR_REGEX),
         vol.Optional(ATTR_BUTTON_TEXT_COLOR): vol.Match(COLOR_REGEX),
@@ -477,6 +481,10 @@ def build_device_payload(
     # per-device default. "none" suppresses a default animation for one call.
     if (button_size := pick(ATTR_BUTTON_SIZE, CONF_DEFAULT_BUTTON_SIZE, None)):
         payload["buttonSize"] = button_size
+    # app >= 1.1.0-beta.3 (PiPup #101; older ones ignore it): a fixed width, text wraps.
+    # 0 for one call overrides a per-device default.
+    if (popup_width := pick(ATTR_POPUP_WIDTH, CONF_DEFAULT_POPUP_WIDTH, None)):
+        payload["width"] = int(popup_width)
     # app >= 0.28.0 (older ones ignore it): button style; each part is sent only when set
     for attr, key in (
         (ATTR_BUTTON_COLOR, "buttonColor"),

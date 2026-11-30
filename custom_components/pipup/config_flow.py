@@ -86,6 +86,7 @@ from .const import (
     CONF_DEFAULT_STACK,
     CONF_DEFAULT_VIDEO_DECODER,
     CONF_DEFAULT_BUTTON_SIZE,
+    CONF_DEFAULT_POPUP_WIDTH,
     CONF_DEFAULT_DISMISS_SCREENSAVER,
     CONF_DEFAULT_MUTED,
     CONF_DEFAULT_SOUND,
@@ -559,6 +560,8 @@ class PiPupOptionsFlow(OptionsFlow):
             )
             # 0 = no default (classic look)
             options[CONF_DEFAULT_BUTTON_SIZE] = user_input.get(CONF_DEFAULT_BUTTON_SIZE, 0)
+            # 2.1.0b3 (PiPup #101): 0 = the width follows the content
+            options[CONF_DEFAULT_POPUP_WIDTH] = int(user_input.get(CONF_DEFAULT_POPUP_WIDTH, 0))
             options[CONF_DEFAULT_ANIMATION] = user_input.get(CONF_DEFAULT_ANIMATION, "none")
             options[CONF_DEFAULT_STACK] = user_input.get(CONF_DEFAULT_STACK, "none")
             # 1.32.0b4 (ha-pipup #60): auto = the app decides
@@ -739,6 +742,10 @@ class PiPupOptionsFlow(OptionsFlow):
                         CONF_DEFAULT_BUTTON_SIZE,
                         default=opts.get(CONF_DEFAULT_BUTTON_SIZE, 0),
                     ): vol.All(vol.Coerce(float), vol.Range(min=0, max=96)),
+                    vol.Optional(
+                        CONF_DEFAULT_POPUP_WIDTH,
+                        default=opts.get(CONF_DEFAULT_POPUP_WIDTH, 0),
+                    ): vol.All(vol.Coerce(int), vol.Range(min=0, max=3840)),
                     vol.Optional(
                         CONF_DEFAULT_ANIMATION,
                         default=opts.get(CONF_DEFAULT_ANIMATION, "none"),

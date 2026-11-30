@@ -92,6 +92,8 @@ CONF_DEFAULT_ICON_WIDTH: Final = "default_icon_width"
 CONF_DEFAULT_SOUND: Final = "default_sound"
 CONF_DEFAULT_DISMISS_SCREENSAVER: Final = "default_dismiss_screensaver"
 CONF_DEFAULT_BUTTON_SIZE: Final = "default_button_size"
+# 2.1.0b3 (PiPup #101): fixed popup width in px; 0 = the width follows the content
+CONF_DEFAULT_POPUP_WIDTH: Final = "default_popup_width"
 CONF_DEFAULT_ANIMATION: Final = "default_animation"
 CONF_DEFAULT_STACK: Final = "default_stack"
 # 1.32.0b4 (ha-pipup #60): the decoder for the video route (RTSP/HLS through the app's
@@ -154,6 +156,8 @@ KEYS: Final = [
     "up", "down", "left", "right", "ok", "menu", "power", "sleep", "wakeup",
     "volume_up", "volume_down", "mute", "channel_up", "channel_down", "info", "guide",
     "settings", "close_dialogs",
+    # 2.1.0b3 (PiPup #95): start the screensaver, over ADB
+    "screensaver",
 ]
 # other names for a key in KEYS (what people call OK)
 KEY_ALIASES: Final = {"center": "ok", "select": "ok", "enter": "ok"}
@@ -213,6 +217,7 @@ ATTR_TRANSPARENT: Final = "transparent"
 ATTR_BRING_TO_FRONT: Final = "bring_to_front"
 ATTR_ALL: Final = "all"
 ATTR_BUTTON_SIZE: Final = "button_size"
+ATTR_POPUP_WIDTH: Final = "popup_width"
 ATTR_BUTTON_COLOR: Final = "button_color"
 ATTR_BUTTON_FOCUS_COLOR: Final = "button_focus_color"
 ATTR_BUTTON_TEXT_COLOR: Final = "button_text_color"

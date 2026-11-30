@@ -88,6 +88,13 @@ show:
           max: 96
           unit_of_measurement: sp
           mode: box
+    popup_width:
+      selector:
+        number:
+          min: 0
+          max: 3840
+          unit_of_measurement: px
+          mode: box
     button_color:
       example: "#40FFFFFF"
       selector:
@@ -427,6 +434,7 @@ send_key:
             - sleep
             - wakeup
             - close_dialogs
+            - screensaver
 
 click:
   target:

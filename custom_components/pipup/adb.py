@@ -298,6 +298,9 @@ ADB_KEYCODE_RE = re.compile(r"KEYCODE_[A-Z0-9_]{1,40}")
 # isn't responding" after standby; whether it closes that one is not tested yet. The app
 # may not since Android 12; the shell may (accepted on Fire OS 7). A fixed command.
 ADB_CLOSE_DIALOGS = "am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"
+# 2.1.0b3 (PiPup #95): start the screensaver (the "Start now" of the system's screensaver
+# settings). An app cannot; the shell can. Tested by @Ltek on a TCL and a SHIELD. A fixed command.
+ADB_SCREENSAVER = "am start -n com.android.systemui/.Somnambulator"
 # the key is authorised already (adb_ready): no long wait for a prompt
 KEY_AUTH_TIMEOUT = 5.0
 # 2.1.0b2 (PiPup #95): the key path keeps its ADB connection open between keys and
@@ -332,6 +335,17 @@ async def async_adb_close_dialogs(
     Returns what `am broadcast` printed, so the caller can tell the user.
     """
     return (await _async_key_shell(hass, host, options, ADB_CLOSE_DIALOGS)) or ""
+
+
+async def async_adb_screensaver(
+    hass: HomeAssistant, host: str, options: dict[str, Any]
+) -> str:
+    """Start the screensaver over ADB (2.1.0b3, PiPup #95); raises AdbError.
+
+    Returns what `am start` printed: an error there (no such activity on this TV) is
+    for the caller to report, because `am start` itself exits 0.
+    """
+    return (await _async_key_shell(hass, host, options, ADB_SCREENSAVER)) or ""
 
 
 class _KeyConnection:

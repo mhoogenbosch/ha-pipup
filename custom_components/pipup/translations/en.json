@@ -49,6 +49,7 @@
           "default_sound": "Default notification sound (\"default\" = built-in chime, or a URL; empty = none)",
           "default_dismiss_screensaver": "End the screensaver before showing a popup (default)",
           "default_button_size": "Default button text size (sp; 0 = classic look)",
+          "default_popup_width": "Default popup width (px; 0 = follows the content)",
           "default_animation": "Default popup animation",
           "default_stack": "Default stacking of popups at the same position",
           "default_video_decoder": "Video decoder for video and camera streams (auto, hardware, software)",
@@ -400,7 +401,8 @@
         "info": "Info",
         "guide": "Guide",
         "settings": "Settings",
-        "close_dialogs": "Close system dialogs"
+        "close_dialogs": "Close system dialogs",
+        "screensaver": "Start the screensaver"
       }
     },
     "install_method": {
@@ -588,6 +590,10 @@
         "button_size": {
           "name": "Button size",
           "description": "Button text size in sp; padding scales along, so popups with buttons can be small (app 0.19.0 or newer). Omit for the classic look."
+        },
+        "popup_width": {
+          "name": "Popup width",
+          "description": "A fixed popup width in pixels, padding included: the title and message wrap and the height follows the content (app 1.1.0-beta.3 or newer). Media keeps its own size. 0 or left out: the width follows the content."
         },
         "button_color": {
           "name": "Button color",
