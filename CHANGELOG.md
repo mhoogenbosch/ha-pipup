@@ -9,6 +9,8 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.0.1] — 2026-12-02 (ready for the Marketplace catalog)
+No changes to how the integration works.
 ### Added
 - **Category in the manifest** (`media_entertainment.tv_streaming`), so the Home Assistant
   Marketplace can place the integration under *Media & entertainment → TV & streaming*.
@@ -667,6 +669,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.0.1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.1
 [v2.0.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0
 [v2.0.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0b1
 [v1.33.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v1.33.0b1
