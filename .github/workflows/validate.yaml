@@ -33,8 +33,8 @@ jobs:
         uses: hacs/action@main
         with:
           category: integration
-          # brands: custom repo, (nog) niet in home-assistant/brands
-          ignore: brands
+          # No `ignore`: the Marketplace catalog (hacs/default) only accepts a run without it.
+          # The brands check passes on custom_components/pipup/brand/icon.png (02-12-2026).
 
       - name: Hassfest Validation
         uses: home-assistant/actions/hassfest@master
