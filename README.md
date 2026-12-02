@@ -343,8 +343,8 @@ setup, and otherwise logs a warning instead of a quiet success. `media_seek` and
 its ADB switches. Without it the action fails with a hint, rather than making the TV ask *Allow
 debugging?* in front of whoever is watching.
 
-Since 2.1.0b2 the keys share one ADB connection per TV, kept open for 30 seconds after the last key, so
-a series of D-pad presses does not set up a new connection (1–5 s) for every key. A connection the TV
+Since 2.1.0b2 the keys share one ADB connection per TV, kept open after the last key (5 minutes since
+2.1.0b4, was 30 seconds), so a series of D-pad presses does not set up a new connection (1–5 s) for every key. A connection the TV
 dropped in the meantime (standby) is replaced at the next key, within the same call. Installing still
 uses a connection of its own.
 
@@ -380,6 +380,9 @@ title, artist, album, position and duration, `app_id` (the package) and `app_nam
 bar**. The grant is a notification-listener grant, because Android hands out media sessions only to
 notification listeners; PiPup's listener reads no notifications. Android ignores the grant on **low-RAM
 devices** (some Fire TV sticks); the media player's `media_access` attribute then says `low_ram`.
+When nothing plays, the attribute `media_reason` (2.1.0b4, app ≥ 1.1.0-beta.4) says why: `no_session`
+(no app has a session), `no_session_in_front` (the app on screen has none, as Plex on a TCL and a SHIELD)
+or `stopped`.
 The media player also shows the session's **artwork** as its picture (cover, poster
 or the app's icon, whatever the app publishes; ha-pipup #61) and its transport buttons go to that session.
 

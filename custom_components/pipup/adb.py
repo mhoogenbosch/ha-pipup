@@ -306,7 +306,10 @@ KEY_AUTH_TIMEOUT = 5.0
 # 2.1.0b2 (PiPup #95): the key path keeps its ADB connection open between keys and
 # closes it after this long without one. Opening a connection (TCP plus the RSA
 # handshake) took 1-5 s per key on @Ltek's TCL; a D-pad press should not.
-KEY_IDLE_CLOSE = 30.0
+# 2.1.0b4: 5 minutes instead of 30 s. With 30 s the first press of a remote button
+# after a pause still took 3-6 s on the TCL; an idle connection costs the TV nothing
+# worth that, and one it dropped (standby) is replaced within the next call.
+KEY_IDLE_CLOSE = 300.0
 # `input keyevent` answers within a second or two; a connection that a sleeping TV
 # dropped without a word must not hold a key for SHELL_TIMEOUT (two minutes)
 KEY_SHELL_TIMEOUT = 10.0

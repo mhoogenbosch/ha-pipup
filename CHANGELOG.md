@@ -9,6 +9,20 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.1.0b4] — 2026-12-02 (test release: why nothing plays, a key connection that stays open longer)
+Pre-release for testing *(app 1.1.0-beta.4)*; HACS only offers it with *Show beta versions* on. After
+@Ltek's test of 2.1.0b3 on a TCL Google TV (PiPup #95).
+### Added
+- **Attribute `media_reason` on the media player** *(app ≥ 1.1.0-beta.4)*: why nothing plays.
+  `no_session` (no app has a session), `no_session_in_front` (the app on screen has none, as Plex on a
+  TCL and a SHIELD) or `stopped`. Absent while something plays or is paused.
+### Changed
+- **The ADB connection for keys stays open 5 minutes after the last key** (was 30 s). The first press
+  after a pause still took 3–6 s on the TCL while the connection opened. One the TV dropped in the
+  meantime is still replaced within the same call.
+- **`iot_class` is `local_push`** (was `local_polling`), as @Ltek pointed out: since app 0.24.0 the app
+  pushes its state to a webhook, and ha-pipup stops polling once that webhook is set.
+
 ## [v2.1.0b3] — 2026-11-30 (test release: popup width, honest media keys, the screensaver)
 Pre-release for testing *(app 1.1.0-beta.3)*; HACS only offers it with *Show beta versions* on.
 ### Added
@@ -719,6 +733,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4
 [v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3
 [v2.1.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b2
 [v2.1.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b1

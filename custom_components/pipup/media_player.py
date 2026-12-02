@@ -419,6 +419,10 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
                 "granted" if media.get("access") is True
                 else media.get("reason") or "not_granted"
             )
+            # 2.1.0b4 (PiPup #95, app >= 1.1.0-beta.4): why nothing plays - no_session,
+            # no_session_in_front (Plex on a TCL / SHIELD) or stopped
+            if media.get("access") is True and media.get("reason"):
+                attrs["media_reason"] = media.get("reason")
         if "click" in self._control:
             attrs["click_service"] = bool(self._control.get("click"))
             attrs["click_packages"] = self._control.get("clickPackages") or []
