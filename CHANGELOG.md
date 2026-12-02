@@ -9,6 +9,14 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+### Added
+- **Category in the manifest** (`media_entertainment.tv_streaming`), so the Home Assistant
+  Marketplace can place the integration under *Media & entertainment → TV & streaming*.
+
+### Changed
+- The HACS check in CI runs without `ignore`, as the Marketplace catalog requires. The brands
+  check passes on the icon in `custom_components/pipup/brand/`.
+
 ## [v2.0.0] — 2026-11-25 (what is playing, seek, click, the app in front, a picture of the screen; with app 1.0.0)
 Everything from the 1.32.0 and 1.33.0 test releases (PiPup #83, #88, #89), in one release, *with app 1.0.0*.
 There is no 1.32.0 or 1.33.0 release. With these PiPup covers almost everything the Android TV (ADB)
