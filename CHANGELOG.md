@@ -93,6 +93,15 @@ Pre-release for testing *(app 1.1.0-beta.1)*; HACS only offers it with *Show bet
 - **More about what is playing** *(app ≥ 1.1.0)*: media player attributes `media_subtitle`,
   `media_description`, `media_album_artist`, `media_disc_number` and `media_track_number`, when the
   session reports them. Not yet mapped to series, season and episode.
+## [v2.0.1] — 2026-12-02 (ready for the Marketplace catalog)
+No changes to how the integration works.
+### Added
+- **Category in the manifest** (`media_entertainment.tv_streaming`), so the Home Assistant
+  Marketplace can place the integration under *Media & entertainment → TV & streaming*.
+
+### Changed
+- The HACS check in CI runs without `ignore`, as the Marketplace catalog requires. The brands
+  check passes on the icon in `custom_components/pipup/brand/`.
 
 ## [v2.0.0] — 2026-11-25 (what is playing, seek, click, the app in front, a picture of the screen; with app 1.0.0)
 Everything from the 1.32.0 and 1.33.0 test releases (PiPup #83, #88, #89), in one release, *with app 1.0.0*.
@@ -749,6 +758,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 [v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3
 [v2.1.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b2
 [v2.1.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b1
+[v2.0.1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.1
 [v2.0.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0
 [v2.0.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0b1
 [v1.33.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v1.33.0b1

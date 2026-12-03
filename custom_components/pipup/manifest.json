@@ -6,6 +6,9 @@
     "logbook",
     "stream"
   ],
+  "categories": [
+    "media_entertainment.tv_streaming"
+  ],
   "codeowners": [
     "@mhoogenbosch"
   ],
