@@ -52,12 +52,14 @@ from .const import (
     CONF_BETA_UPDATES,
     CONF_CLICK_PACKAGES,
     CONF_FOREGROUND_APP,
+    CONF_WATCH_NEXT,
     CONF_INSTALL_METHOD,
     CONF_MEDIA_ACCESS,
     CONF_SCREEN_TOKEN,
     CONF_SCREENSHOT,
     CONF_SLEEP_OVER_ADB,
     FOREGROUND_SCREEN_MIN_APP_VERSION,
+    WATCH_NEXT_MIN_APP_VERSION,
     MEDIA_CLICK_MIN_APP_VERSION,
     CONF_QUIET_END,
     CONF_QUIET_START,
@@ -365,6 +367,7 @@ _GRANT_DEFAULTS = {
     CONF_MEDIA_ACCESS: False,
     CONF_CLICK_PACKAGES: "",
     CONF_FOREGROUND_APP: False,
+    CONF_WATCH_NEXT: False,
     CONF_SCREENSHOT: False,
 }
 
@@ -450,6 +453,9 @@ class PiPupOptionsFlow(OptionsFlow):
             # switching one on; switching off stays possible on any app
             if _needs_newer_app(FOREGROUND_SCREEN_MIN_APP_VERSION, version):
                 return "foreground_screen_needs_app"
+        if options.get(CONF_WATCH_NEXT) and not stored.get(CONF_WATCH_NEXT):
+            if _needs_newer_app(WATCH_NEXT_MIN_APP_VERSION, version):
+                return "watch_next_needs_app"
         if _needs_newer_app(MEDIA_CLICK_MIN_APP_VERSION, version):
             return "media_click_needs_app"
         return None
@@ -484,6 +490,9 @@ class PiPupOptionsFlow(OptionsFlow):
                 foreground = options.get(CONF_FOREGROUND_APP, False)
                 if foreground != stored.get(CONF_FOREGROUND_APP, False):
                     await adb.set_usage_access(foreground)
+                watch_next = options.get(CONF_WATCH_NEXT, False)
+                if watch_next != stored.get(CONF_WATCH_NEXT, False):
+                    await adb.set_watch_next(watch_next)
                 if screen != bool(stored.get(CONF_SCREENSHOT, False)):
                     await adb.set_screen_token(
                         options.get(CONF_SCREEN_TOKEN, "") if screen else "",
@@ -628,6 +637,7 @@ class PiPupOptionsFlow(OptionsFlow):
             options[CONF_CLICK_PACKAGES] = ",".join(packages)
             # app >= 0.33.0 (PiPup #88, #89)
             options[CONF_FOREGROUND_APP] = bool(advanced.get(CONF_FOREGROUND_APP, False))
+            options[CONF_WATCH_NEXT] = bool(advanced.get(CONF_WATCH_NEXT, False))
             options[CONF_SCREENSHOT] = bool(advanced.get(CONF_SCREENSHOT, False))
             # 2.1.0b1 (PiPup #95): turn off with KEYCODE_SLEEP over ADB
             options[CONF_SLEEP_OVER_ADB] = bool(advanced.get(CONF_SLEEP_OVER_ADB, False))
@@ -884,6 +894,10 @@ class PiPupOptionsFlow(OptionsFlow):
                                 vol.Required(
                                     CONF_FOREGROUND_APP,
                                     default=opts.get(CONF_FOREGROUND_APP, False),
+                                ): bool,
+                                vol.Required(
+                                    CONF_WATCH_NEXT,
+                                    default=opts.get(CONF_WATCH_NEXT, False),
                                 ): bool,
                                 vol.Required(
                                     CONF_SCREENSHOT,

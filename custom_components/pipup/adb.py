@@ -49,6 +49,7 @@ from .const import (
     CONF_AUTO_UPDATE,
     CONF_CLICK_PACKAGES,
     CONF_FOREGROUND_APP,
+    CONF_WATCH_NEXT,
     CONF_SCREENSHOT,
     CONF_INSTALL_METHOD,
     CONF_MEDIA_ACCESS,
@@ -243,6 +244,7 @@ def adb_ready(options: dict[str, Any], data: dict[str, Any]) -> bool:
         or bool(options.get(CONF_CLICK_PACKAGES))
         or bool(options.get(CONF_MEDIA_ACCESS))
         or bool(options.get(CONF_FOREGROUND_APP))
+        or bool(options.get(CONF_WATCH_NEXT))
         or bool(options.get(CONF_SCREENSHOT))
     )
 
@@ -678,6 +680,19 @@ class PiPupAdb:
         """
         mode = "allow" if allow else "default"
         await self.shell(f"appops set {PACKAGE} GET_USAGE_STATS {mode}")
+
+    async def set_watch_next(self, allow: bool) -> None:
+        """Grant or revoke READ_TV_LISTINGS (2.1.0b5, app >= 1.1.0-beta.5, PiPup #95).
+
+        With it the app reads the Watch Next row of other apps: titles, numbers, a
+        poster link and times. A runtime permission a TV has no prompt for; `pm grant`
+        prints nothing on success and an exception on failure (an app too old to ask
+        for it, for one), which `pm` does not turn into an exit code.
+        """
+        verb = "grant" if allow else "revoke"
+        out = await self.shell(f"pm {verb} {PACKAGE} android.permission.READ_TV_LISTINGS") or ""
+        if "Exception" in out or "Error" in out:
+            raise AdbError("grant_failed", out.strip().splitlines()[0][:200])
 
     async def set_screen_token(self, token: str, keep_service: bool = False) -> None:
         """Switch GET /screen.jpg on with `token`, or off with "" (app >= 0.33.0, PiPup #89).

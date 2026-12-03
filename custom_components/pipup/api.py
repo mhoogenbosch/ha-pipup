@@ -374,7 +374,9 @@ class PiPupClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise PiPupError(f"Cannot reach PiPup at {self._base}: {err}") from err
 
-    async def media_art(self, package: str | None = None) -> tuple[bytes | None, str | None]:
+    async def media_art(
+        self, package: str | None = None, watch_next: bool = False
+    ) -> tuple[bytes | None, str | None]:
         """The artwork of the media session (app >= 0.32.0-beta.4): (bytes, content type).
 
         (None, None) when the session has no artwork (404). 501 (no media session
@@ -383,7 +385,11 @@ class PiPupClient:
         try:
             async with self._session.get(
                 f"{self._base}/media/art",
-                params={"package": package} if package else None,
+                # 2.1.0b5 (PiPup #95): watchNext=true is the poster of the Watch Next tile
+                params=(
+                    {"watchNext": "true"} if watch_next
+                    else {"package": package} if package else None
+                ),
                 headers=self._headers,
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:

@@ -486,6 +486,15 @@ That makes automations on "which app is open" possible without the Android Debug
 The app reads package names and times only, nothing of what is on the screen. By hand:
 `adb shell appops set nl.rogro82.pipup GET_USAGE_STATS allow`, or `install.sh --apps`.
 
+**Watch Next** (2.1.0b5, app ≥ 1.1.0-beta.5, PiPup #95). Some apps publish no media session, Plex on a
+TCL and a SHIELD among them, so the media player cannot say what they play. Many put what you watch on
+the launcher's *Continue watching / Up next* row. With **Watch Next (TV listings)** switched on (it needs
+*The app in front* as well), the media player then shows that app's latest tile: the episode as
+`media_title`, the show as `media_series_title`, `media_season`, `media_episode`, the duration and the
+poster as its picture. It is what the app last wrote to the row, not a live player state: there is no
+play/pause state, and the attribute `watch_next_saved_position` is the position the app saved
+(`watch_next_engaged_at` says when). Saving grants `READ_TV_LISTINGS` over ADB. Fire OS has no such row.
+
 **A picture of the screen.** Adds a **Screen** camera with what is on the TV, and makes the screen the
 media player's picture while nothing with artwork plays (the launcher, live TV, a menu). Needs
 **Android 11 or newer** on the TV.
@@ -1047,6 +1056,7 @@ The integration can do that ADB install itself, in pure Python, so it also works
 | What is playing (media session access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [What is playing, seek and click](#what-is-playing-seek-and-click-app--100)) | off |
 | Apps PiPup may press buttons in | comma-separated packages; filled in switches PiPup control on, empty switches it off (app ≥ 1.0.0) | empty |
 | The app in front (usage access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [The app in front and a picture of the screen](#the-app-in-front-and-a-picture-of-the-screen-app--100)) | off |
+| Watch Next (TV listings) | on / off — `READ_TV_LISTINGS` granted or revoked over ADB when it changes (app ≥ 1.1.0-beta.5; needs *The app in front*) | off |
 | A picture of the screen | on / off — saving makes a token, sends it over ADB and switches PiPup control on (app ≥ 1.0.0, Android 11+) | off |
 | Turn off with the sleep key over ADB | on / off — off on the media player and the Screen switch sends `KEYCODE_SLEEP` over ADB (2.1.0, see [The remote's other buttons](#the-remotes-other-buttons-210)) | off |
 

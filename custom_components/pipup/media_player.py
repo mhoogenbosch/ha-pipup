@@ -188,6 +188,19 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         return media if media.get("access") is True and media.get("package") else None
 
     @property
+    def _watch_next(self) -> dict[str, Any] | None:
+        """The Watch Next tile of the app in front (2.1.0b5, app >= 1.1.0-beta.5, PiPup #95).
+
+        The app reports it only while that app has no session that plays, pauses or
+        buffers (Plex on a TCL and a SHIELD). It is what the app last put on the
+        launcher's row: a title, episode and poster, not a live player state.
+        """
+        if self._session is not None and self._session.get("state") in ("playing", "paused", "buffering"):
+            return None
+        value = self._media.get("watchNext")
+        return value if isinstance(value, dict) and value.get("title") else None
+
+    @property
     def _foreground(self) -> dict[str, Any] | None:
         """The app in front (app >= 0.33.0 with usage access), or None."""
         value = self.coordinator.data.get("foreground")
@@ -274,8 +287,28 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
 
     @property
     def media_title(self) -> str | None:
-        """Title of the active media session."""
-        return (self._session or {}).get("title")
+        """Title of the active media session; else the episode or title from Watch Next."""
+        title = (self._session or {}).get("title")
+        if title:
+            return title
+        tile = self._watch_next
+        return (tile.get("episodeTitle") or tile.get("title")) if tile else None
+
+    @property
+    def media_series_title(self) -> str | None:
+        """The show of a Watch Next episode (2.1.0b5); None for a movie or a session."""
+        tile = self._watch_next
+        return tile.get("title") if tile and tile.get("episodeTitle") else None
+
+    @property
+    def media_season(self) -> str | None:
+        """Season of a Watch Next episode (2.1.0b5)."""
+        return (self._watch_next or {}).get("season")
+
+    @property
+    def media_episode(self) -> str | None:
+        """Episode number of a Watch Next episode (2.1.0b5)."""
+        return (self._watch_next or {}).get("episode")
 
     @property
     def media_artist(self) -> str | None:
@@ -291,6 +324,8 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
     def media_duration(self) -> int | None:
         """Duration in seconds; None when the app does not report one."""
         duration = (self._session or {}).get("durationMs")
+        if not isinstance(duration, (int, float)):
+            duration = (self._watch_next or {}).get("durationMs")
         return round(duration / 1000) if isinstance(duration, (int, float)) else None
 
     def _position_now(self) -> tuple[float, datetime] | None:
@@ -341,6 +376,10 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         key = (self._session or {}).get("artKey")
         if key:
             return str(key)
+        # 2.1.0b5 (PiPup #95): the poster of the Watch Next tile
+        tile_key = (self._watch_next or {}).get("artKey")
+        if tile_key:
+            return f"watchnext-{tile_key}"
         if self._screen_picture:
             # 1.33.0: the screen itself; the hash moves on so the picture is fetched anew
             return f"screen-{int(dt_util.utcnow().timestamp()) // SCREEN_PICTURE_SECONDS}"
@@ -362,6 +401,12 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         """The artwork from the app (GET /media/art); HA serves it through its proxy."""
         if self.media_image_hash is None:
             return None, None
+        if not (self._session or {}).get("artKey") and (self._watch_next or {}).get("artKey"):
+            try:
+                return await self.coordinator.client.media_art(watch_next=True)
+            except PiPupError as err:
+                _LOGGER.debug("%s: Watch Next poster not read: %s", self.entity_id, err)
+                return None, None
         if not (self._session or {}).get("artKey"):
             try:
                 picture = await self.coordinator.client.screen(screen_token(self._entry))
@@ -434,6 +479,15 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
             value = session.get(field)
             if value not in (None, ""):
                 attrs[attr] = value
+        # 2.1.0b5 (PiPup #95): where the title came from, and how old it is. The position
+        # is the one the app saved to the row, not a live one.
+        tile = self._watch_next
+        if tile is not None:
+            attrs["watch_next_type"] = tile.get("type")
+            attrs["watch_next_engaged_at"] = tile.get("engagedAt")
+            position = tile.get("positionMs")
+            if isinstance(position, (int, float)):
+                attrs["watch_next_saved_position"] = round(position / 1000)
         return attrs
 
     # ------------------------------------------------------------ actions

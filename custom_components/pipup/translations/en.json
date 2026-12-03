@@ -89,6 +89,7 @@
               "media_access": "What is playing (media session access)",
               "click_packages": "Apps PiPup may press buttons in",
               "foreground_app": "The app in front (usage access)",
+              "watch_next": "Watch Next (TV listings)",
               "screenshot": "A picture of the screen",
               "sleep_over_adb": "Turn off with the sleep key over ADB"
             },
@@ -101,6 +102,7 @@
               "media_access": "Lets PiPup read the active media session of any app (title, playing or paused, position) and seek it, for the media player. Granted over ADB when you save; it is a notification-listener grant, but PiPup reads no notifications. Android ignores it on low-RAM devices. App 1.0.0 or newer.",
               "click_packages": "Package names separated by commas, e.g. com.plexapp.android. Filled in: switches on PiPup's separate control service (an accessibility service that looks at the screen only during a click call, only in these apps, and returns nothing from it) and sets this list over ADB when you save. Empty: switches the control service off. App 1.0.0 or newer.",
               "foreground_app": "Lets PiPup report which app is on screen, also when nothing plays (the launcher, a menu): the media player's source, and its app when no media session is active. Granted over ADB when you save. PiPup reads package names and times only, nothing of what is on the screen. App 1.0.0 or newer.",
+              "watch_next": "Lets PiPup read what an app put on the launcher's Continue watching / Up next row, so the media player shows a title, episode and poster for an app without a media session (Plex). Needs The app in front too. Granted over ADB when you save. App 1.1.0-beta.5 or newer.",
               "screenshot": "Adds a camera with what is on the TV's screen, and shows the screen as the media player's picture while nothing with artwork plays. Saving makes a token, sends it to the app over ADB and switches on PiPup's control service (which takes the picture). The app answers only a request with that token, one picture per request; protected video (Netflix and such) comes out black. Android 11 or newer, app 1.0.0 or newer. Off: clears the token on the TV.",
               "sleep_over_adb": "Turning the TV off (the media player and the screen switch) sends KEYCODE_SLEEP over ADB, as the remote's power button does, instead of the app's own route (device admin). On some TVs (TCL) the app's route is a deep sleep that only the physical remote wakes from. Needs ADB set up on this TV (install method ADB, or one of the ADB switches above)."
             }
@@ -124,7 +126,8 @@
       "media_click_needs_app": "Not saved: media session access and clicking need PiPup app 1.0.0 or newer on this TV. Update the app first, then switch these on.",
       "adb_grant_failed": "ADB connected, but the TV did not accept the change. The log has the TV's answer.",
       "foreground_screen_needs_app": "Not saved: the app in front and the picture of the screen need PiPup app 1.0.0 or newer on this TV. Update the app first (for a test version: switch on Beta versions of the app, save, and press Install on the update entity), then switch these on.",
-      "sleep_needs_adb": "Turning off with the sleep key needs ADB set up on this TV: set the install method to ADB (or switch on one of the ADB options above) and save again."
+      "sleep_needs_adb": "Turning off with the sleep key needs ADB set up on this TV: set the install method to ADB (or switch on one of the ADB options above) and save again.",
+      "watch_next_needs_app": "Not saved: Watch Next needs PiPup app 1.1.0-beta.5 or newer on this TV. Update the app first, then switch it on."
     }
   },
   "entity": {

@@ -61,6 +61,8 @@ CONF_BETA_UPDATES: Final = "beta_updates"
 # names only). screenshot = GET /screen.jpg; switching it on makes a token, which is sent
 # to the app over ADB and kept here, since the app answers only a request that carries it.
 CONF_FOREGROUND_APP: Final = "foreground_app"
+# 2.1.0b5 (PiPup #95): READ_TV_LISTINGS over ADB, for the Watch Next tile (app >= 1.1.0-beta.5)
+CONF_WATCH_NEXT: Final = "watch_next"
 CONF_SCREENSHOT: Final = "screenshot"
 CONF_SCREEN_TOKEN: Final = "screen_token"
 # 2.1.0b1 (PiPup #95): turn the TV off with KEYCODE_SLEEP over ADB, as the remote's power
@@ -179,6 +181,7 @@ ATTR_SEEK_OFFSET: Final = "offset"
 CLICK_MAX_WAIT: Final = 30  # 15 before app 0.32.0-beta.2
 MEDIA_CLICK_MIN_APP_VERSION: Final = "0.32.0"
 FOREGROUND_SCREEN_MIN_APP_VERSION: Final = "0.33.0"
+WATCH_NEXT_MIN_APP_VERSION: Final = "1.1.0"
 ATTR_MEDIA_WIDTH: Final = "media_width"
 ATTR_MEDIA_HEIGHT: Final = "media_height"
 ATTR_MUTED: Final = "muted"

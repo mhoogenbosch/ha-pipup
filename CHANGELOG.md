@@ -9,6 +9,17 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.1.0b5] — 2026-12-03 (test release: Watch Next for apps without a media session, PiPup #95)
+Pre-release for testing *(app 1.1.0-beta.5)*; HACS only offers it with *Show beta versions* on. Asked for
+by @Ltek.
+### Added
+- **Watch Next (TV listings)** under *Advanced install*: grants `READ_TV_LISTINGS` over ADB. When the app
+  in front has no media session (Plex on a TCL and a SHIELD), the media player shows the tile that app put
+  on the launcher's *Continue watching / Up next* row: `media_title` (the episode, or the title),
+  `media_series_title`, `media_season`, `media_episode`, the duration and the poster. Attributes
+  `watch_next_type`, `watch_next_engaged_at` and `watch_next_saved_position` say what it is and how old.
+  Not a live player state. Needs *The app in front* as well, and app 1.1.0-beta.5.
+
 ## [v2.1.0b4] — 2026-12-02 (test release: why nothing plays, a key connection that stays open longer)
 Pre-release for testing *(app 1.1.0-beta.4)*; HACS only offers it with *Show beta versions* on. After
 @Ltek's test of 2.1.0b3 on a TCL Google TV (PiPup #95).
@@ -733,6 +744,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.1.0b5]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b5
 [v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4
 [v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3
 [v2.1.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b2
