@@ -8,6 +8,11 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **Icons for every entity and action** (`icons.json`): the screen and the popup sensor change with their
+  state (a TV, crossed out when the screen is off; a message with a badge while a popup shows), and the
+  actions in the action picker have their own icon. The connectivity and permission sensors keep their
+  device class's icon. The three icons that were set in code moved to `icons.json`.
 
 ## [v2.1.0b5] — 2026-12-03 (test release: Watch Next for apps without a media session, PiPup #95)
 Pre-release for testing *(app 1.1.0-beta.5)*; HACS only offers it with *Show beta versions* on. Asked for

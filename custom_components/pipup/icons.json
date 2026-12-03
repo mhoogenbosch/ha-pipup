@@ -1,0 +1,182 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "popup": {
+        "default": "mdi:message-outline",
+        "state": {
+          "on": "mdi:message-badge"
+        }
+      },
+      "screen": {
+        "default": "mdi:television-off",
+        "state": {
+          "on": "mdi:television"
+        }
+      }
+    },
+    "camera": {
+      "screen": {
+        "default": "mdi:television-shimmer"
+      }
+    },
+    "notify": {
+      "notify": {
+        "default": "mdi:message-plus-outline"
+      }
+    },
+    "sensor": {
+      "current_popup": {
+        "default": "mdi:message-arrow-right-outline"
+      },
+      "popups_shown": {
+        "default": "mdi:counter"
+      },
+      "uptime": {
+        "default": "mdi:timer-outline"
+      },
+      "app_version": {
+        "default": "mdi:information-outline"
+      },
+      "overlay_status": {
+        "default": "mdi:information-outline"
+      },
+      "popups_on_screen": {
+        "default": "mdi:forum-outline"
+      }
+    },
+    "button": {
+      "dismiss": {
+        "default": "mdi:close-box-multiple-outline"
+      },
+      "permission_screen": {
+        "default": "mdi:shield-check-outline"
+      },
+      "fix_install": {
+        "default": "mdi:shield-key-outline"
+      },
+      "sync": {
+        "default": "mdi:sync"
+      },
+      "reload": {
+        "default": "mdi:reload"
+      }
+    },
+    "select": {
+      "default_position": {
+        "default": "mdi:arrow-all"
+      },
+      "overlay_page": {
+        "default": "mdi:web"
+      },
+      "overlay_layout": {
+        "default": "mdi:view-dashboard-outline"
+      },
+      "overlay_position": {
+        "default": "mdi:arrow-all"
+      },
+      "overlay_animation": {
+        "default": "mdi:animation-outline"
+      },
+      "overlay_sound": {
+        "default": "mdi:bell-ring-outline"
+      }
+    },
+    "switch": {
+      "screen_power": {
+        "default": "mdi:television-off",
+        "state": {
+          "on": "mdi:television"
+        }
+      },
+      "overlay_show": {
+        "default": "mdi:picture-in-picture-top-right"
+      },
+      "overlay_muted": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-off"
+        }
+      },
+      "overlay_transparent": {
+        "default": "mdi:circle-opacity"
+      },
+      "overlay_bring_to_front": {
+        "default": "mdi:arrange-bring-to-front"
+      },
+      "auto_update": {
+        "default": "mdi:update"
+      }
+    },
+    "number": {
+      "overlay_width": {
+        "default": "mdi:arrow-expand-horizontal"
+      },
+      "overlay_height": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "overlay_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "overlay_padding": {
+        "default": "mdi:border-outside"
+      },
+      "overlay_corner_radius": {
+        "default": "mdi:rounded-corner"
+      },
+      "overlay_border_width": {
+        "default": "mdi:border-all-variant"
+      },
+      "overlay_page_opacity": {
+        "default": "mdi:opacity"
+      },
+      "overlay_background_opacity": {
+        "default": "mdi:opacity"
+      }
+    },
+    "text": {
+      "overlay_custom_url": {
+        "default": "mdi:link-variant"
+      },
+      "overlay_title": {
+        "default": "mdi:format-title"
+      },
+      "overlay_border_color": {
+        "default": "mdi:palette-outline"
+      },
+      "overlay_background_color": {
+        "default": "mdi:palette-outline"
+      }
+    },
+    "update": {
+      "app_update": {
+        "default": "mdi:package-up"
+      }
+    }
+  },
+  "services": {
+    "show": {
+      "service": "mdi:message-plus-outline"
+    },
+    "dismiss": {
+      "service": "mdi:close-box-multiple-outline"
+    },
+    "fix_permission": {
+      "service": "mdi:shield-check-outline"
+    },
+    "sync": {
+      "service": "mdi:sync"
+    },
+    "launch_app": {
+      "service": "mdi:apps"
+    },
+    "send_key": {
+      "service": "mdi:remote"
+    },
+    "click": {
+      "service": "mdi:gesture-tap"
+    },
+    "seek": {
+      "service": "mdi:fast-forward"
+    }
+  }
+}
