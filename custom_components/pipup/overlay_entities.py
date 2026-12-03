@@ -97,7 +97,6 @@ class OverlayShowSwitch(PiPupOverlayEntity, SwitchEntity):
     """On while the overlay is on the TV; on shows it, off takes it away."""
 
     _attr_name = None  # the device's name: "<name> overlay"
-    _attr_icon = "mdi:picture-in-picture-top-right"
 
     def __init__(self, manager: OverlayManager, sub_id: str) -> None:
         """Initialize the switch."""
@@ -230,8 +229,6 @@ class OverlayText(PiPupOverlayEntity, TextEntity):
 
 class OverlayStatusSensor(PiPupOverlayEntity, SensorEntity):
     """What the overlay is doing, and why it stopped."""
-
-    _attr_icon = "mdi:information-outline"
 
     def __init__(self, manager: OverlayManager, sub_id: str) -> None:
         """Initialize the sensor."""

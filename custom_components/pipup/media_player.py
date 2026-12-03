@@ -37,7 +37,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .api import PiPupError, PiPupUnsupportedError
-from .const import POWER_STATE_OFF
+from .adb import adb_ready
+from .const import CONF_SLEEP_OVER_ADB
 from .coordinator import PiPupCoordinator
 from .entity import PiPupEntity, screen_token
 
@@ -55,6 +56,15 @@ POSITION_TOLERANCE_MS = 1500
 # Without artwork the entity picture is the screen (1.33.0): a new picture at most this
 # often, and only when the state is written anyway (a poll or a push).
 SCREEN_PICTURE_SECONDS = 30
+
+# 2.1.0b1 (PiPup #95): media player attribute -> field of the app's /media (app >= 1.1.0)
+SESSION_EXTRA_ATTRS = {
+    "media_subtitle": "subtitle",
+    "media_description": "description",
+    "media_album_artist": "albumArtist",
+    "media_disc_number": "discNumber",
+    "media_track_number": "trackNumber",
+}
 
 # the app's media session states (GET /media, /state.media)
 MEDIA_STATES = {
@@ -178,6 +188,19 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         return media if media.get("access") is True and media.get("package") else None
 
     @property
+    def _watch_next(self) -> dict[str, Any] | None:
+        """The Watch Next tile of the app in front (2.1.0b5, app >= 1.1.0-beta.5, PiPup #95).
+
+        The app reports it only while that app has no session that plays, pauses or
+        buffers (Plex on a TCL and a SHIELD). It is what the app last put on the
+        launcher's row: a title, episode and poster, not a live player state.
+        """
+        if self._session is not None and self._session.get("state") in ("playing", "paused", "buffering"):
+            return None
+        value = self._media.get("watchNext")
+        return value if isinstance(value, dict) and value.get("title") else None
+
+    @property
     def _foreground(self) -> dict[str, Any] | None:
         """The app in front (app >= 0.33.0 with usage access), or None."""
         value = self.coordinator.data.get("foreground")
@@ -198,7 +221,7 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
             | MediaPlayerEntityFeature.VOLUME_STEP
             | MediaPlayerEntityFeature.VOLUME_MUTE
         )
-        if self._power.get("canSleep"):
+        if self._power.get("canSleep") or self._sleeps_over_adb:
             features |= MediaPlayerEntityFeature.TURN_OFF
         if self._volume and not self._volume.get("fixed"):
             features |= MediaPlayerEntityFeature.VOLUME_SET
@@ -264,8 +287,28 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
 
     @property
     def media_title(self) -> str | None:
-        """Title of the active media session."""
-        return (self._session or {}).get("title")
+        """Title of the active media session; else the episode or title from Watch Next."""
+        title = (self._session or {}).get("title")
+        if title:
+            return title
+        tile = self._watch_next
+        return (tile.get("episodeTitle") or tile.get("title")) if tile else None
+
+    @property
+    def media_series_title(self) -> str | None:
+        """The show of a Watch Next episode (2.1.0b5); None for a movie or a session."""
+        tile = self._watch_next
+        return tile.get("title") if tile and tile.get("episodeTitle") else None
+
+    @property
+    def media_season(self) -> str | None:
+        """Season of a Watch Next episode (2.1.0b5)."""
+        return (self._watch_next or {}).get("season")
+
+    @property
+    def media_episode(self) -> str | None:
+        """Episode number of a Watch Next episode (2.1.0b5)."""
+        return (self._watch_next or {}).get("episode")
 
     @property
     def media_artist(self) -> str | None:
@@ -281,6 +324,8 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
     def media_duration(self) -> int | None:
         """Duration in seconds; None when the app does not report one."""
         duration = (self._session or {}).get("durationMs")
+        if not isinstance(duration, (int, float)):
+            duration = (self._watch_next or {}).get("durationMs")
         return round(duration / 1000) if isinstance(duration, (int, float)) else None
 
     def _position_now(self) -> tuple[float, datetime] | None:
@@ -331,6 +376,10 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         key = (self._session or {}).get("artKey")
         if key:
             return str(key)
+        # 2.1.0b5 (PiPup #95): the poster of the Watch Next tile
+        tile_key = (self._watch_next or {}).get("artKey")
+        if tile_key:
+            return f"watchnext-{tile_key}"
         if self._screen_picture:
             # 1.33.0: the screen itself; the hash moves on so the picture is fetched anew
             return f"screen-{int(dt_util.utcnow().timestamp()) // SCREEN_PICTURE_SECONDS}"
@@ -352,6 +401,12 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         """The artwork from the app (GET /media/art); HA serves it through its proxy."""
         if self.media_image_hash is None:
             return None, None
+        if not (self._session or {}).get("artKey") and (self._watch_next or {}).get("artKey"):
+            try:
+                return await self.coordinator.client.media_art(watch_next=True)
+            except PiPupError as err:
+                _LOGGER.debug("%s: Watch Next poster not read: %s", self.entity_id, err)
+                return None, None
         if not (self._session or {}).get("artKey"):
             try:
                 picture = await self.coordinator.client.screen(screen_token(self._entry))
@@ -386,6 +441,14 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         return label
 
     @property
+    def _sleeps_over_adb(self) -> bool:
+        """Whether turning off goes over ADB with the sleep key (2.1.0b1, PiPup #95)."""
+        options = self.coordinator.config_entry.options
+        return options.get(CONF_SLEEP_OVER_ADB) is True and adb_ready(
+            options, self.coordinator.data or {}
+        )
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """What the TV reports about its controls."""
         attrs = {
@@ -401,9 +464,30 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
                 "granted" if media.get("access") is True
                 else media.get("reason") or "not_granted"
             )
+            # 2.1.0b4 (PiPup #95, app >= 1.1.0-beta.4): why nothing plays - no_session,
+            # no_session_in_front (Plex on a TCL / SHIELD) or stopped
+            if media.get("access") is True and media.get("reason"):
+                attrs["media_reason"] = media.get("reason")
         if "click" in self._control:
             attrs["click_service"] = bool(self._control.get("click"))
             attrs["click_packages"] = self._control.get("clickPackages") or []
+        # 2.1.0b1 (PiPup #95, app >= 1.1.0): what else the session says about the item, as
+        # the app reports it. Not yet mapped to series/season/episode: apps fill these
+        # differently, and Plex's choice is not known yet.
+        session = self._session or {}
+        for attr, field in SESSION_EXTRA_ATTRS.items():
+            value = session.get(field)
+            if value not in (None, ""):
+                attrs[attr] = value
+        # 2.1.0b5 (PiPup #95): where the title came from, and how old it is. The position
+        # is the one the app saved to the row, not a live one.
+        tile = self._watch_next
+        if tile is not None:
+            attrs["watch_next_type"] = tile.get("type")
+            attrs["watch_next_engaged_at"] = tile.get("engagedAt")
+            position = tile.get("positionMs")
+            if isinstance(position, (int, float)):
+                attrs["watch_next_saved_position"] = round(position / 1000)
         return attrs
 
     # ------------------------------------------------------------ actions
@@ -423,8 +507,8 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         await self._call(self.coordinator.async_screen_on())
 
     async def async_turn_off(self) -> None:
-        """Put the TV in standby."""
-        await self._call(self.coordinator.client.power(POWER_STATE_OFF))
+        """Put the TV in standby (with the sleep key over ADB when chosen; 2.1.0b1)."""
+        await self._call(self.coordinator.async_screen_off())
 
     async def async_select_source(self, source: str) -> None:
         """Start the app with this label (or package name)."""

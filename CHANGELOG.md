@@ -8,7 +8,96 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **Icons for every entity and action** (`icons.json`): the screen and the popup sensor change with their
+  state (a TV, crossed out when the screen is off; a message with a badge while a popup shows), and the
+  actions in the action picker have their own icon. The connectivity and permission sensors keep their
+  device class's icon. The three icons that were set in code moved to `icons.json`.
 
+## [v2.1.0b5] — 2026-12-03 (test release: Watch Next for apps without a media session, PiPup #95)
+Pre-release for testing *(app 1.1.0-beta.5)*; HACS only offers it with *Show beta versions* on. Asked for
+by @Ltek.
+### Added
+- **Watch Next (TV listings)** under *Advanced install*: grants `READ_TV_LISTINGS` over ADB. When the app
+  in front has no media session (Plex on a TCL and a SHIELD), the media player shows the tile that app put
+  on the launcher's *Continue watching / Up next* row: `media_title` (the episode, or the title),
+  `media_series_title`, `media_season`, `media_episode`, the duration and the poster. Attributes
+  `watch_next_type`, `watch_next_engaged_at` and `watch_next_saved_position` say what it is and how old.
+  Not a live player state. Needs *The app in front* as well, and app 1.1.0-beta.5.
+
+## [v2.1.0b4] — 2026-12-02 (test release: why nothing plays, a key connection that stays open longer)
+Pre-release for testing *(app 1.1.0-beta.4)*; HACS only offers it with *Show beta versions* on. After
+@Ltek's test of 2.1.0b3 on a TCL Google TV (PiPup #95).
+### Added
+- **Attribute `media_reason` on the media player** *(app ≥ 1.1.0-beta.4)*: why nothing plays.
+  `no_session` (no app has a session), `no_session_in_front` (the app on screen has none, as Plex on a
+  TCL and a SHIELD) or `stopped`. Absent while something plays or is paused.
+### Changed
+- **The ADB connection for keys stays open 5 minutes after the last key** (was 30 s). The first press
+  after a pause still took 3–6 s on the TCL while the connection opened. One the TV dropped in the
+  meantime is still replaced within the same call.
+- **`iot_class` is `local_push`** (was `local_polling`), as @Ltek pointed out: since app 0.24.0 the app
+  pushes its state to a webhook, and ha-pipup stops polling once that webhook is set.
+
+## [v2.1.0b3] — 2026-11-30 (test release: popup width, honest media keys, the screensaver)
+Pre-release for testing *(app 1.1.0-beta.3)*; HACS only offers it with *Show beta versions* on.
+### Added
+- **`popup_width` on `pipup.show`** (PiPup #101, asked by @vMoff) and a per-TV *Default popup width*:
+  a fixed width in px, the text wraps and the height follows. `0` in a call leaves the width to the
+  content. Needs app 1.1.0-beta.3; older apps ignore it.
+- **`screensaver` for `pipup.send_key`** (PiPup #95, @Ltek): starts the screensaver over ADB
+  (`am start -n com.android.systemui/.Somnambulator`, tested by @Ltek on a TCL and a SHIELD). A TV
+  without that screen gives an error.
+### Changed
+- **A media key no session took is no longer a quiet success** (PiPup #95). App 1.1.0-beta.3 answers
+  `session: false` when it could only send a media key event. ha-pipup then presses the key over ADB on a
+  TV with a tested ADB setup, and logs a warning otherwise. With that app, `media_seek` and `pipup.seek`
+  fail when no session plays, instead of seeking another app's stopped session (Plex on a SHIELD).
+
+## [v2.1.0b2] — 2026-11-27 (test release for PiPup #95: quicker keys over ADB, a second wake)
+Pre-release for testing *(app 1.1.0-beta.2)*; HACS only offers it with *Show beta versions* on. After
+@Ltek's test of 2.1.0b1 on a TCL Google TV (Android 14, #66).
+### Changed
+- **Keys over ADB share one connection per TV.** Every key over ADB (D-pad and OK below Android 13,
+  `menu`, any `KEYCODE_*`, the media keys without a session, `close_dialogs`, the wake key) opened a new
+  ADB connection: TCP plus the RSA handshake, 1–5 s per key on the TCL. The connection now stays open for
+  30 s after the last key; keys to the same TV take turns on it. One the TV dropped in the meantime is
+  replaced once, within the same call. Unloading the integration closes it. Installing keeps its own
+  connection.
+- A key over ADB waits at most 10 s for an answer instead of two minutes, so a connection a sleeping TV
+  dropped without a word cannot hold an action that long.
+### Fixed
+- **A wake over ADB that left the screen dark is tried once more.** After `KEYCODE_WAKEUP` (from
+  `wakeup`, the media player's on, the Screen switch or `pipup.launch_app`), ha-pipup asks the app after
+  2 s whether the screen is on, and sends the key once more when it is not, or when the app cannot tell
+  yet. Once the TCL did not wake within 30 s, and the next try worked. The answer has
+  `adb_wake_attempts`.
+
+## [v2.1.0b1] — 2026-11-25 (test release for PiPup #95: the remote's other buttons, wake, sleep over ADB)
+Pre-release for testing *(app 1.1.0-beta.1)*; HACS only offers it with *Show beta versions* on. Asked for by
+@Ltek (PiPup #95), to control a TV with PiPup alone.
+### Added
+- **`pipup.send_key` takes the remote's other buttons**: `up`, `down`, `left`, `right`, `ok` (also `center`,
+  `select`), `menu`, `power`, `sleep`, `wakeup`, `volume_up`, `volume_down`, `mute`, `channel_up`,
+  `channel_down`, `info`, `guide`, `settings`, `close_dialogs`, and any Android key name (`KEYCODE_*`,
+  exactly capitals, digits and underscores). A key the app lists in `/state.control.keys` goes through the
+  app (D-pad/OK on Android 13+ with app ≥ 1.1.0, home/back with its accessibility service); volume goes
+  through the app's volume control; everything else goes over ADB on a TV with a tested ADB setup, and
+  otherwise the action fails with a hint. Home and back now also go over ADB when the app cannot.
+- **`wakeup`**: the screen on and the screensaver ended, without pressing anything, and nothing at all when
+  the screen is on already *(app ≥ 1.1.0; an older app gets the wake request only when the screen is off
+  or a screensaver runs)*. When the screen stays off: `KEYCODE_WAKEUP` over ADB.
+- **`close_dialogs`**: sends Android's "close system dialogs", such as the notification panel. Asked for against
+  Google TV's "launcher isn't responding" after standby; whether it closes that dialog is not tested yet.
+  Through the app up to Android 11 *(app ≥ 1.1.0)*; from Android 12 Android refuses it to apps, so over ADB
+  (`am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS`).
+- **Turn off with the sleep key over ADB** (*Advanced install*): the media player's off and the Screen
+  switch send `KEYCODE_SLEEP` over ADB, as the remote's power button does, instead of the app's
+  device-admin lock, which on a TCL is a deep sleep only the physical remote wakes from. Saving refuses it
+  without a tested ADB setup. With it on, the media player offers off also where the app cannot.
+- **More about what is playing** *(app ≥ 1.1.0)*: media player attributes `media_subtitle`,
+  `media_description`, `media_album_artist`, `media_disc_number` and `media_track_number`, when the
+  session reports them. Not yet mapped to series, season and episode.
 ## [v2.0.1] — 2026-12-02 (ready for the Marketplace catalog)
 No changes to how the integration works.
 ### Added
@@ -669,6 +758,11 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.1.0b5]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b5
+[v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4
+[v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3
+[v2.1.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b2
+[v2.1.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b1
 [v2.0.1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.1
 [v2.0.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0
 [v2.0.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.0.0b1
