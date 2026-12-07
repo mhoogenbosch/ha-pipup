@@ -528,6 +528,10 @@
           "name": "Aftelbalk tonen",
           "description": "Geanimeerde balk met de resterende duur (alleen bij eindige duur; app 0.3.0 of nieuwer)."
         },
+        "clock": {
+          "name": "Klok",
+          "description": "Een lopende tijd voor {clock} in de titel of het bericht, die de tv tussen updates elke seconde zelf ophoogt: seconds (de tijd nu), running (true telt door, false stopt meteen) en optioneel max_ahead (0-60, standaard 6: hoe ver de tv voorbij seconds mag tellen als de updates wegvallen). App 1.1.0 of nieuwer."
+        },
         "buttons": {
           "name": "Knoppen",
           "description": "Maximaal 3 knoppen, te bedienen met de afstandsbediening (OK kiest, BACK sluit). Een lijst van objecten met een id en een label; een druk vuurt het pipup_button-event in Home Assistant en sluit de popup. App 0.3.0 of nieuwer."

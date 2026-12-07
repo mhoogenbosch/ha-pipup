@@ -528,6 +528,10 @@
           "name": "Show countdown bar",
           "description": "Animated bar showing the remaining duration (finite durations only; app 0.3.0 or newer)."
         },
+        "clock": {
+          "name": "Clock",
+          "description": "A running time for {clock} in the title or message, advanced on the TV every second between updates: seconds (the time now), running (true counts on, false stops it at once) and optionally max_ahead (0-60, default 6: how far the TV may count past seconds when updates stop). App 1.1.0 or newer."
+        },
         "buttons": {
           "name": "Buttons",
           "description": "Up to 3 buttons operated with the TV remote (OK selects, BACK dismisses). A list of objects with an id and a label; a press fires the pipup_button event in Home Assistant and closes the popup. App 0.3.0 or newer."

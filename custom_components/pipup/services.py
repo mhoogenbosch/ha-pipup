@@ -75,6 +75,7 @@ from .const import (
     ATTR_POSTER_MODE,
     ATTR_POSTER_URL,
     ATTR_SHOW_PROGRESS,
+    ATTR_CLOCK,
     ATTR_TITLE,
     ATTR_TITLE_COLOR,
     ATTR_TITLE_SIZE,
@@ -256,6 +257,15 @@ SHOW_SCHEMA = vol.Schema(
             vol.Coerce(int), vol.Range(min=1, max=1024)
         ),
         vol.Optional(ATTR_SHOW_PROGRESS): cv.boolean,
+        # app >= 1.1.0: {clock} in title/message. `running` is required on purpose: the
+        # sender must say whether the clock counts, so a stopped treadmill is never timed on.
+        vol.Optional(ATTR_CLOCK): vol.Schema(
+            {
+                vol.Required("seconds"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                vol.Required("running"): cv.boolean,
+                vol.Optional("max_ahead"): vol.All(vol.Coerce(int), vol.Range(min=0, max=60)),
+            }
+        ),
         vol.Optional(ATTR_BUTTONS): vol.All(
             cv.ensure_list,
             [
@@ -534,6 +544,12 @@ def build_device_payload(
         payload["urgency"] = urgency
     if data.get(ATTR_SHOW_PROGRESS):
         payload["showProgress"] = True
+    # app >= 1.1.0 (an older app ignores the field and shows "{clock}" as written): the app
+    # counts on between updates, at most max_ahead (default 6) s past `seconds`
+    if (clock := data.get(ATTR_CLOCK)) is not None:
+        payload["clock"] = {"seconds": clock["seconds"], "running": clock["running"]}
+        if (ahead := clock.get("max_ahead")) is not None:
+            payload["clock"]["maxAhead"] = ahead
     if buttons := data.get(ATTR_BUTTONS):
         payload["buttons"] = buttons
         if callback_url:

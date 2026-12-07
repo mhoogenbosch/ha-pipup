@@ -8,6 +8,12 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **`clock` on `pipup.show`** *(app ≥ 1.1.0)*: `{clock}` in `title` or `message` shows a running time
+  that the TV advances every second between updates (`seconds`, `running`, optional `max_ahead`
+  0–60). `running` is required, so the automation always says whether the clock counts; the TV never
+  counts more than `max_ahead` (default 6) seconds past the last update, so the clock stops by itself
+  when Home Assistant stops sending. An older app shows `{clock}` as written.
 
 ## [v2.0.1] — 2026-12-02 (ready for the Marketplace catalog)
 No changes to how the integration works.

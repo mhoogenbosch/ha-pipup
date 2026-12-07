@@ -127,6 +127,11 @@ once, to grant access (or for installs and waking where you switch that on); it 
     `label`, `device_id`) via an automatically registered local-only webhook — no configuration
     needed; see the doorbell example below
   - `show_progress` → animated countdown bar for finite durations (app ≥ 0.3.0)
+  - `clock` → a running time for `{clock}` in `title`/`message` (app ≥ 1.1.0): `seconds` (the time
+    now), `running` (`true` counts on, `false` stops it at once) and optionally `max_ahead` (0–60,
+    default 6). The TV advances it every second between your updates but never more than `max_ahead`
+    seconds past the last `seconds`, so it stops by itself when the updates stop. See the treadmill
+    example below
   - `urgency` → `info`/`warning`/`critical` colored border presets (app ≥ 0.3.0)
   - `border_color`, `border_width`, `corner_radius` → style the frame yourself (app ≥ 0.7.0). Each
     overrides *its part* of the `urgency` preset, so they combine: `urgency: critical` with
@@ -660,6 +665,26 @@ data:
     🏠 House: {{ states('sensor.house_power') | int(0) }} W
     🔌 Grid: {{ net | abs }} W {{ 'import' if net > 0 else 'export' }}
     🚗 Battery: {{ states('sensor.car_battery') | int(0) }}%
+```
+
+### Workout banner with a clock that ticks on the TV
+
+Update the banner every 5 s from a `repeat` loop; `{clock}` still shows every second (app ≥ 1.1.0).
+Send `running: false` the moment the treadmill stops: the clock stops at once. If the updates stop
+(Home Assistant restarts), it stops by itself after `max_ahead` seconds.
+
+```yaml
+action: pipup.show
+target:
+  entity_id: binary_sensor.pipup_gym_tv_popup
+data:
+  popup_id: treadmill
+  duration: 20
+  position: top_right
+  title: "🏃 {clock} · {{ states('sensor.treadmill_speed') }} km/h"
+  clock:
+    seconds: "{{ states('sensor.treadmill_elapsed_time') | int(0) }}"
+    running: "{{ is_state('sensor.treadmill_status', 'running') }}"
 ```
 
 ### Doorbell popup with an "open the door" button
