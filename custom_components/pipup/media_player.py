@@ -322,9 +322,10 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         A box that hands the volume to the TV over HDMI-CEC plays at full volume, and
         Android drops a level an app sets without an error (an NVIDIA SHIELD). App >=
         1.1.0-beta.6 reports that as `absolute`; with an older app the first level that did
-        not take tells.
+        not take tells. The app also reports false with a fixed volume: that box keeps its
+        level shown, as before.
         """
-        if self._volume.get("absolute") is False:
+        if self._volume.get("absolute") is False and not self._volume.get("fixed"):
             return False
         return not getattr(self, "_level_ignored", False)  # entities built without __init__ (tests)
 

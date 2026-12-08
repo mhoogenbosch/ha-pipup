@@ -30,12 +30,23 @@ from .test_foreground_screen import (  # noqa: F401  (the fixture applies here t
 JELLYFIN = "org.jellyfin.androidtv"
 LAZYMEDIA = "com.lazycatsoftware.lazymediadeluxe"
 SPOTIFY = "com.spotify.tv.android"
+LAUNCHER = "com.google.android.apps.tv.launcherx"
 LAZY_FRONT = {"package": LAZYMEDIA, "label": "LazyMedia Deluxe", "since": "2026-12-08T09:00:00Z"}
 # app 1.0.0: the first session Android lists, whatever its state (STATE_NONE -> stopped)
 JELLYFIN_LEFTOVER = {"access": True, "package": JELLYFIN, "state": "stopped", "canSeek": True}
 SHIELD = {
     **TV33, "version": "1.0.0",
     "volume": {"level": 100, "step": 15, "max": 15, "muted": False, "fixed": False},
+}
+
+
+# app >= 1.1.0-beta.6: the answer to a level the TV dropped (409)
+IGNORED_409 = {
+    "ok": False,
+    "message": "the TV ignored the level: on this device the volume goes to the TV over "
+               "HDMI-CEC; use step=up|down or mute",
+    "level": 100, "step": 15, "max": 15, "muted": False, "fixed": False, "absolute": False,
+    "error": "volume_ignored",
 }
 
 
@@ -118,13 +129,43 @@ async def test_the_session_of_the_app_in_front_counts_when_paused(hass: HomeAssi
         assert state.attributes["app_id"] == JELLYFIN
         assert state.attributes["media_title"] == "Episode 3"
 
-        # stopped, still in front: still its session (idle), not the bare app
+        # stopped, still in front: still its session (idle), not the bare app; app >=
+        # 1.1.0-beta.6 says reason stopped, app 1.0.0 says nothing
+        await _update(entry, hass, media={**JELLYFIN_LEFTOVER, "reason": "stopped"})
+        assert hass.states.get(entity_id).state == "idle"
+        assert hass.states.get(entity_id).attributes["app_id"] == JELLYFIN
         await _update(entry, hass, media={**JELLYFIN_LEFTOVER})
         assert hass.states.get(entity_id).state == "idle"
         # without usage access no app in front is known: the session counts as before
         await _update(entry, hass, foreground=None)
         assert hass.states.get(entity_id).state == "idle"
         assert hass.states.get(entity_id).attributes["app_id"] == JELLYFIN
+    finally:
+        _stop(patchers)
+
+
+@pytest.mark.parametrize(
+    "media",
+    [
+        pytest.param({"access": True, "package": SPOTIFY, "state": "paused", "title": "Song"},
+                     id="app-1.0.0"),
+        pytest.param({"access": True, "package": None, "reason": "no_session_in_front"},
+                     id="app-1.1.0b6"),
+    ],
+)
+async def test_a_paused_background_session_leaves_the_home_screen(
+    hass: HomeAssistant, media: dict
+) -> None:
+    """The home screen in front, Spotify paused behind it: the TV is on the home screen."""
+    front = {"package": LAUNCHER, "label": "Google TV", "since": "2026-12-08T09:00:00Z"}
+    entry, patchers = await _tv(hass, {**TV33, "media": media, "foreground": front})
+    try:
+        state = hass.states.get(_entity_id(hass, "media_player"))
+        assert state.state == "on"
+        assert state.attributes["app_id"] == LAUNCHER
+        assert "media_title" not in state.attributes
+        # the media keys stay: the app sends them to the session (commandTarget)
+        assert state.attributes["supported_features"] & MediaPlayerEntityFeature.PLAY
     finally:
         _stop(patchers)
 
@@ -171,7 +212,7 @@ async def test_a_409_drops_the_slider_until_the_app_says_a_level_takes(
 ) -> None:
     tv = {**SHIELD, "version": "1.1.0-beta.6",
           "volume": {**SHIELD["volume"], "absolute": True}}
-    volume = AsyncMock(side_effect=PiPupVolumeIgnoredError("the TV ignored the level"))
+    volume = AsyncMock(side_effect=PiPupVolumeIgnoredError(IGNORED_409["message"]))
     with patch("custom_components.pipup.api.PiPupClient.volume", volume):
         entry, patchers = await _tv(hass, tv)
         try:
@@ -191,12 +232,13 @@ async def test_a_409_drops_the_slider_until_the_app_says_a_level_takes(
             assert state.attributes["supported_features"] & MediaPlayerEntityFeature.VOLUME_MUTE
             assert "volume_level" not in state.attributes
 
-            # the app may keep saying true: no slider back from that alone
+            # a poll that still says true (read before the app knew): no slider back
             await _update(entry, hass, volume={**tv["volume"]})
             features = hass.states.get(entity_id).attributes["supported_features"]
             assert not features & MediaPlayerEntityFeature.VOLUME_SET
-            # it says false, then true again (another TV on the HDMI port): back
+            # the app says false, then true again (a level took, or the app restarted): back
             await _update(entry, hass, volume={**tv["volume"], "absolute": False})
+            assert "volume_level" not in hass.states.get(entity_id).attributes
             await _update(entry, hass, volume={**tv["volume"], "absolute": True})
             features = hass.states.get(entity_id).attributes["supported_features"]
             assert features & MediaPlayerEntityFeature.VOLUME_SET
@@ -208,10 +250,17 @@ async def test_absolute_false_means_no_slider(hass: HomeAssistant) -> None:
     tv = {**SHIELD, "volume": {**SHIELD["volume"], "absolute": False}}
     entry, patchers = await _tv(hass, tv)
     try:
-        state = hass.states.get(_entity_id(hass, "media_player"))
+        entity_id = _entity_id(hass, "media_player")
+        state = hass.states.get(entity_id)
         assert not state.attributes["supported_features"] & MediaPlayerEntityFeature.VOLUME_SET
         assert "volume_level" not in state.attributes
         assert state.attributes["is_volume_muted"] is False
+
+        # a fixed volume: the app says false there too, and the level stays shown as before
+        await _update(entry, hass, volume={**SHIELD["volume"], "fixed": True, "absolute": False})
+        state = hass.states.get(entity_id)
+        assert not state.attributes["supported_features"] & MediaPlayerEntityFeature.VOLUME_SET
+        assert state.attributes["volume_level"] == 1.0
     finally:
         _stop(patchers)
 
@@ -275,11 +324,8 @@ async def test_the_client_maps_a_409_on_volume(hass: HomeAssistant, aioclient_mo
     from custom_components.pipup.api import PiPupClient, PiPupError
 
     client = PiPupClient(async_get_clientsession(hass), "192.168.1.21", 7979)
-    aioclient_mock.post(
-        "http://192.168.1.21:7979/volume", status=409,
-        json={"error": "volume_ignored", "message": "the TV ignored the level"},
-    )
-    with pytest.raises(PiPupVolumeIgnoredError, match="ignored"):
+    aioclient_mock.post("http://192.168.1.21:7979/volume", status=409, json=IGNORED_409)
+    with pytest.raises(PiPupVolumeIgnoredError, match="HDMI-CEC"):
         await client.volume(level=30)
     # a 409 elsewhere stays a plain error
     aioclient_mock.clear_requests()
