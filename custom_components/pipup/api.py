@@ -36,6 +36,15 @@ class PiPupUnsupportedError(PiPupError):
     """Device responds but does not support the fork API (/state)."""
 
 
+class PiPupVolumeIgnoredError(PiPupError):
+    """The TV dropped a volume level (app >= 1.1.0-beta.6, PiPup #102).
+
+    A box that hands the volume to the TV over HDMI-CEC plays at full volume, and
+    Android drops a level an app sets without an error (an NVIDIA SHIELD). The app
+    checks whether the level took and answers 409 when it did not.
+    """
+
+
 class PiPupClient:
     """Async client for a single PiPup device."""
 
@@ -492,7 +501,9 @@ class PiPupClient:
         """POST a TV-control call; the app answers JSON with ok + message.
 
         501 (this device cannot, e.g. a fixed volume) is raised as
-        PiPupUnsupportedError, every other failure as PiPupError with the app's message.
+        PiPupUnsupportedError, a volume level the TV dropped (409 on /volume, app >=
+        1.1.0-beta.6) as PiPupVolumeIgnoredError, every other failure as PiPupError with
+        the app's message.
         `timeout` is longer for calls the app holds while it waits for a view.
         """
         try:
@@ -514,6 +525,8 @@ class PiPupClient:
                 message = body.get("message") or text
                 if resp.status == 501:
                     raise PiPupUnsupportedError(message)
+                if resp.status == 409 and path == "/volume":
+                    raise PiPupVolumeIgnoredError(message)
                 raise PiPupError(f"{path.lstrip('/')} failed ({resp.status}): {message}")
         except PiPupError:
             raise

@@ -18,6 +18,11 @@ session but with a tested ADB setup gets the media keys over ADB.
 is in front, also when nothing plays; that is the source, and the app id and name when
 no session is active. With the screenshot switched on, the picture of the screen is the
 entity picture while nothing with artwork plays.
+
+2.1.0b6 (PiPup #102): a session that neither plays nor buffers counts only for the app in
+front, so a leftover session of an app in the background (Jellyfin, stopped, no title) no
+longer names the app; and a TV that drops a volume level (a box that hands the volume to
+the TV over HDMI-CEC) loses the volume slider and keeps steps and mute.
 """
 from __future__ import annotations
 
@@ -36,7 +41,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .api import PiPupError, PiPupUnsupportedError
+from .api import PiPupError, PiPupUnsupportedError, PiPupVolumeIgnoredError
 from .adb import adb_ready
 from .const import CONF_SLEEP_OVER_ADB
 from .coordinator import PiPupCoordinator
@@ -74,6 +79,15 @@ MEDIA_STATES = {
     "stopped": MediaPlayerState.IDLE,
 }
 
+# Session states that count for any app, in front or not (PiPup #102): music in the background
+# is real. A paused or stopped session counts only for the app in front.
+LIVE_SESSION_STATES = ("playing", "buffering")
+
+LEVEL_IGNORED = (
+    "the TV ignored the volume level: this device hands the volume to the TV over HDMI-CEC, "
+    "so only volume up/down and mute work"
+)
+
 KEY_FOR_FEATURE = {
     "play": MediaPlayerEntityFeature.PLAY,
     "pause": MediaPlayerEntityFeature.PAUSE,
@@ -92,6 +106,24 @@ async def async_setup_entry(
     coordinator: PiPupCoordinator = entry.runtime_data
     if isinstance(coordinator.data.get("control"), dict):
         async_add_entities([PiPupMediaPlayer(coordinator, entry)])
+
+
+def level_ignored(before: Any, steps: Any, volume: float, result: dict[str, Any]) -> bool:
+    """Whether an app without `absolute` (< 1.1.0-beta.6) dropped a level silently (PiPup #102).
+
+    Such an app answers ok with the volume as it is after the call. When that is still the
+    step it was before, while the level asked for is more than one step away, Android
+    dropped the level: a box that hands the volume to the TV over HDMI-CEC plays at full
+    volume. An app that reports `absolute` checks this itself and answers 409.
+    """
+    after = result.get("step")
+    if "absolute" in result or not all(
+        isinstance(v, int) and not isinstance(v, bool) for v in (before, steps, after)
+    ):
+        return False
+    if steps <= 0:
+        return False
+    return after == before and abs(round(volume * steps) - before) > 1
 
 
 def source_apps(apps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -128,6 +160,10 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         self._apps_read_at = None
         # (package, state, position ms, valid at) of the last real position change
         self._position: tuple[str, str, float, datetime] | None = None
+        # a volume level did not take (PiPup #102): no slider until the app says it can;
+        # and what the app last said about that (absolute, app >= 1.1.0-beta.6)
+        self._level_ignored = False
+        self._absolute_seen: bool | None = None
 
     async def async_added_to_hass(self) -> None:
         """Read the app list once the entity is in place."""
@@ -151,6 +187,13 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
 
     def _handle_coordinator_update(self) -> None:
         """Re-read the app list now and then, piggybacking on state updates."""
+        absolute = self._volume.get("absolute")
+        if absolute is True and self._absolute_seen is not True:
+            # the app (>= 1.1.0-beta.6) now says a level takes: an app that did not say so
+            # before, or one that said it did not. Only the change counts: an app that keeps
+            # saying so while it answered 409 keeps the slider away.
+            self._level_ignored = False
+        self._absolute_seen = absolute
         if self.coordinator.online and (
             self._apps_read_at is None
             or dt_util.utcnow() - self._apps_read_at >= APPS_REFRESH_INTERVAL
@@ -183,9 +226,25 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
 
     @property
     def _session(self) -> dict[str, Any] | None:
-        """The active media session, or None (no access, nothing active, older app)."""
+        """The active media session, or None (no access, nothing active, older app).
+
+        2.1.0b6 (PiPup #102): a session that neither plays nor buffers is no session when
+        another app is in front, or when the app says the app in front has none. Android
+        keeps a stopped session of an app in the background (Jellyfin, state NONE, no
+        title), and app 1.0.0 reports it while another app plays without a session of its
+        own. A session that plays or buffers counts for any app.
+        """
         media = self._media
-        return media if media.get("access") is True and media.get("package") else None
+        if media.get("access") is not True or not media.get("package"):
+            return None
+        if media.get("state") in LIVE_SESSION_STATES:
+            return media
+        if media.get("reason") == "no_session_in_front":
+            return None
+        front = self._foreground
+        if front is not None and front["package"] != media["package"]:
+            return None
+        return media
 
     @property
     def _watch_next(self) -> dict[str, Any] | None:
@@ -223,7 +282,7 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         )
         if self._power.get("canSleep") or self._sleeps_over_adb:
             features |= MediaPlayerEntityFeature.TURN_OFF
-        if self._volume and not self._volume.get("fixed"):
+        if self._volume and not self._volume.get("fixed") and self._absolute_volume:
             features |= MediaPlayerEntityFeature.VOLUME_SET
         keys = self._control.get("keys") or []
         for key, feature in KEY_FOR_FEATURE.items():
@@ -257,10 +316,25 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         return MediaPlayerState.ON
 
     @property
+    def _absolute_volume(self) -> bool:
+        """Whether a volume level reaches the volume (2.1.0b6, PiPup #102).
+
+        A box that hands the volume to the TV over HDMI-CEC plays at full volume, and
+        Android drops a level an app sets without an error (an NVIDIA SHIELD). App >=
+        1.1.0-beta.6 reports that as `absolute`; with an older app the first level that did
+        not take tells.
+        """
+        if self._volume.get("absolute") is False:
+            return False
+        return not getattr(self, "_level_ignored", False)  # entities built without __init__ (tests)
+
+    @property
     def volume_level(self) -> float | None:
-        """Media volume 0..1."""
+        """Media volume 0..1; None where a level does not take (the box stays at full volume)."""
         level = self._volume.get("level")
-        return level / 100 if isinstance(level, (int, float)) else None
+        if not isinstance(level, (int, float)) or not self._absolute_volume:
+            return None
+        return level / 100
 
     @property
     def is_volume_muted(self) -> bool | None:
@@ -492,13 +566,17 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
 
     # ------------------------------------------------------------ actions
 
+    def _error(self, err: PiPupError) -> HomeAssistantError:
+        """The error a failed call shows."""
+        if isinstance(err, PiPupUnsupportedError):
+            return HomeAssistantError(f"{self.entity_id}: this TV cannot do that: {err}")
+        return HomeAssistantError(f"{self.entity_id}: {err}")
+
     async def _call(self, coro) -> dict[str, Any]:
         try:
             result = await coro
-        except PiPupUnsupportedError as err:
-            raise HomeAssistantError(f"{self.entity_id}: this TV cannot do that: {err}") from err
         except PiPupError as err:
-            raise HomeAssistantError(f"{self.entity_id}: {err}") from err
+            raise self._error(err) from err
         await self.coordinator.async_refresh_soon()
         return result
 
@@ -527,8 +605,30 @@ class PiPupMediaPlayer(PiPupEntity, MediaPlayerEntity):
         )
 
     async def async_set_volume_level(self, volume: float) -> None:
-        """Set the media volume (not on a fixed-volume box)."""
-        await self._call(self.coordinator.client.volume(level=round(volume * 100)))
+        """Set the media volume (not on a fixed-volume box).
+
+        A level the TV dropped (PiPup #102) is an error, and the slider goes: the app says
+        so (409, app >= 1.1.0-beta.6), or an older app's answer shows the volume unchanged.
+        """
+        before, steps = self._volume.get("step"), self._volume.get("max")
+        try:
+            result = await self.coordinator.client.volume(level=round(volume * 100))
+        except PiPupVolumeIgnoredError as err:
+            self._level_not_taken()
+            raise HomeAssistantError(f"{self.entity_id}: {LEVEL_IGNORED}") from err
+        except PiPupError as err:
+            raise self._error(err) from err
+        await self.coordinator.async_refresh_soon()
+        if level_ignored(before, steps, volume, result):
+            self._level_not_taken()
+            raise HomeAssistantError(f"{self.entity_id}: {LEVEL_IGNORED}")
+
+    def _level_not_taken(self) -> None:
+        """No slider from now on, until the app reports that a level takes."""
+        self._level_ignored = True
+        # what the app says now does not count as "takes": only a change to true does
+        self._absolute_seen = self._volume.get("absolute")
+        self.async_write_ha_state()
 
     async def async_volume_up(self) -> None:
         """One volume step up."""

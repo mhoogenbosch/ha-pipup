@@ -13,6 +13,16 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
   state (a TV, crossed out when the screen is off; a message with a badge while a popup shows), and the
   actions in the action picker have their own icon. The connectivity and permission sensors keep their
   device class's icon. The three icons that were set in code moved to `icons.json`.
+### Fixed
+- **A leftover session of an app in the background no longer names the app** ([PiPup #102](https://github.com/mhoogenbosch/PiPup/issues/102)):
+  a session that neither plays nor buffers counts only for the app in front. With Jellyfin stopped in the
+  background and LazyMedia in front, the media player showed Jellyfin. It now shows the app in front, its name
+  and the screenshot. A session that plays or buffers still wins from the background. Works with app 1.0.0 too.
+- **No volume slider where the TV drops a level** ([PiPup #102](https://github.com/mhoogenbosch/PiPup/issues/102)):
+  a box that hands the volume to the TV over HDMI-CEC (an NVIDIA SHIELD) plays at full volume and ignores a
+  level without an error. A volume set there now fails with an error, and the slider goes; volume up/down and
+  mute stay. The app says so *(app ≥ 1.1.0-beta.6)*; with app 1.0.0 ha-pipup sees it from the unchanged
+  volume. The slider returns when the app reports that a level takes.
 
 ## [v2.1.0b5] — 2026-12-03 (test release: Watch Next for apps without a media session, PiPup #95)
 Pre-release for testing *(app 1.1.0-beta.5)*; HACS only offers it with *Show beta versions* on. Asked for
