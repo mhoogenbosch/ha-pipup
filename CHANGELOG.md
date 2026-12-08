@@ -8,6 +8,10 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+
+## [v2.1.0b6] — 2026-12-08 (test release: no stale session of a background app, no slider where the TV drops a level, icons)
+Pre-release for testing *(app 1.1.0-beta.6; the two fixes also work with app 1.0.0)*; HACS only offers it with
+*Show beta versions* on. Reported by @4hot (PiPup #102).
 ### Added
 - **Icons for every entity and action** (`icons.json`): the screen and the popup sensor change with their
   state (a TV, crossed out when the screen is off; a message with a badge while a popup shows), and the
@@ -768,6 +772,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.1.0b6]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b6
 [v2.1.0b5]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b5
 [v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4
 [v2.1.0b3]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b3

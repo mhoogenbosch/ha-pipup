@@ -25,7 +25,7 @@
   "requirements": [
     "adb-shell[async]>=0.4.4"
   ],
-  "version": "2.1.0b5",
+  "version": "2.1.0b6",
   "zeroconf": [
     "_pipup._tcp.local."
   ]
