@@ -9,6 +9,42 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.1.0] — 2026-12-10 (the remote's other buttons, Watch Next, popup width, a clock that ticks; with app 1.1.0)
+The stable release of everything tested in 2.1.0b1 to 2.1.0b7 (below). Goes with app 1.1.0, which ha-pipup
+offers as an update on each TV. Most of it was asked for by @Ltek (PiPup #95), with reports from @vMoff
+(PiPup #101) and @4hot (PiPup #102). Nothing to change in your automations: everything new is optional.
+### Added
+- **`pipup.send_key` takes the remote's other buttons**: the D-pad and OK, `menu`, `power`, `sleep`,
+  `wakeup`, volume, channel, `info`, `guide`, `settings`, `close_dialogs`, `screensaver` and any Android
+  `KEYCODE_*`. A key goes through the app where it can *(app ≥ 1.1.0)*, otherwise over ADB on a TV with a
+  tested ADB setup, and otherwise the action fails with a hint.
+- **`wakeup`**: screen on and screensaver ended without pressing anything; a wake over ADB that left the
+  screen dark is tried once more.
+- **Turn off with the sleep key over ADB** (*Advanced install*), instead of the device-admin lock that on a
+  TCL is a deep sleep only the physical remote wakes from.
+- **More about what is playing**: `media_subtitle`, `media_description`, `media_album_artist`,
+  `media_disc_number`, `media_track_number`, and `media_reason` when nothing plays (`no_session`,
+  `no_session_in_front`, `stopped`).
+- **Watch Next** under *Advanced install* (PiPup #95): for an app without a media session (Plex on a TCL or a
+  SHIELD) the media player shows the tile from the launcher's *Continue watching* row: title, series,
+  season, episode, duration and poster. Not a live player state.
+- **`popup_width` on `pipup.show`** (PiPup #101) and a per-TV *Default popup width*.
+- **`clock` on `pipup.show`**: `{clock}` in `title` or `message` shows a running time that the TV advances
+  every second between updates (`seconds`, `running`, optional `max_ahead`). It stops by itself when Home
+  Assistant stops sending.
+- **Icons for every entity and action** (`icons.json`).
+### Changed
+- **Keys over ADB share one connection per TV**, open for 5 minutes after the last key (was a new connection
+  per key, 1–5 s each on a TCL); a key waits at most 10 s for an answer.
+- **A media key no session took is no longer a quiet success**: ha-pipup presses it over ADB where it can,
+  and `media_seek` / `pipup.seek` fail when no session plays instead of seeking another app's session.
+- **`iot_class` is `local_push`** (was `local_polling`): the app pushes its state to a webhook.
+### Fixed
+- **A leftover session of an app in the background no longer names the app** (PiPup #102).
+- **No volume slider where the TV drops a level** (PiPup #102, a SHIELD over HDMI-CEC); volume up/down and
+  mute stay.
+
+
 ## [v2.1.0b7] — 2026-12-10 (test release: a clock that ticks on the TV)
 Pre-release for testing *(app 1.1.0-beta.8)*; HACS only offers it with *Show beta versions* on.
 ### Added
