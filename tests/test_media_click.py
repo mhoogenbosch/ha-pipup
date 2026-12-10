@@ -188,6 +188,17 @@ def test_player_without_session_or_access() -> None:
         assert not player.supported_features & F.SEEK
         assert player.extra_state_attributes["media_access"] == reason
 
+    # 2.1.0b4 (PiPup #95, app >= 1.1.0-beta.4): why nothing plays
+    assert "media_reason" not in idle.extra_state_attributes
+    assert "media_reason" not in _player({**TV, "media": SESSION}).extra_state_attributes
+    for reason in ("no_session", "no_session_in_front", "stopped"):
+        player = _player({**TV, "media": {"access": True, "package": None, "reason": reason}})
+        assert player.extra_state_attributes["media_access"] == "granted"
+        assert player.extra_state_attributes["media_reason"] == reason
+    assert "media_reason" not in _player(
+        {**TV, "media": {"access": False, "reason": "not_granted"}}
+    ).extra_state_attributes
+
     # an app older than 0.32.0 reports no media block: exactly as before
     old = _player(dict(TV))
     assert old.state == MediaPlayerState.ON

@@ -110,6 +110,9 @@ once, to grant access (or for installs and waking where you switch that on); it 
   - `padding` → outer margin of the popup around its content in px (app ≥ 0.19.1); 0 = near-borderless
   - `button_size` → button text size in sp, padding scales along (app ≥ 0.19.0); also a per-device
     default — three buttons no longer dictate a wide popup
+  - `popup_width` → a fixed popup width in px, padding included: the title and message wrap and the
+    height follows the content (app ≥ 1.1.0, PiPup #101); also a per-device default, and `0` in a
+    call leaves the width to the content. Media keeps its own size, so give a width at least that wide
   - `animation` → `fade` / `slide_left` / `slide_right` / `slide_top` / `slide_bottom` entrance animation,
     reversed on natural expiry (app ≥ 0.19.0); also a per-device default, and `none` in a call suppresses
     that default once. An update-in-place of the same popup never re-animates
@@ -127,6 +130,11 @@ once, to grant access (or for installs and waking where you switch that on); it 
     `label`, `device_id`) via an automatically registered local-only webhook — no configuration
     needed; see the doorbell example below
   - `show_progress` → animated countdown bar for finite durations (app ≥ 0.3.0)
+  - `clock` → a running time for `{clock}` in `title`/`message` (app ≥ 1.1.0): `seconds` (the time
+    now), `running` (`true` counts on, `false` stops it at once) and optionally `max_ahead` (0–60,
+    default 6). The TV advances it every second between your updates but never more than `max_ahead`
+    seconds past the last `seconds`, so it stops by itself when the updates stop. See the treadmill
+    example below
   - `urgency` → `info`/`warning`/`critical` colored border presets (app ≥ 0.3.0)
   - `border_color`, `border_width`, `corner_radius` → style the frame yourself (app ≥ 0.7.0). Each
     overrides *its part* of the `urgency` preset, so they combine: `urgency: critical` with
@@ -281,9 +289,10 @@ the same "display over other apps" permission popups already need.
 | Start an app | `media_player.select_source` with the app's name (the source list is the installed TV apps), or `pipup.launch_app` with `package` |
 | Open a link | `pipup.launch_app` with `uri` (and optionally `package` to force the app) |
 | Play/pause, next, … | the media player's transport buttons, or `pipup.send_key` |
-| Home / back | `pipup.send_key` — needs the accessibility service on the TV (`install.sh --accessibility`) |
+| Home / back | `pipup.send_key` — through the app with its accessibility service (`install.sh --accessibility`), otherwise over ADB (2.1.0) |
+| D-pad, OK, menu, … | `pipup.send_key` (2.1.0) — see [The remote's other buttons](#the-remotes-other-buttons-210) |
 | Volume | the media player's volume slider, up/down and mute |
-| On / off | the media player's power button (off needs the screen-off route, as for the Screen switch) |
+| On / off | the media player's power button (off needs the screen-off route, as for the Screen switch, or the sleep key over ADB, 2.1.0) |
 
 ```yaml
 - action: pipup.launch_app
@@ -309,8 +318,58 @@ hidden; up/down and mute are passed on.
 play, pause, stop, next and previous **straight to the media session** of the app that plays (its transport controls). Without that, the app hands Android a media-button event, which
 some apps ignore: Plex did on a TCL. A TV without a session but with a tested ADB setup (*Advanced
 install*: install method ADB, media access or a click list) then gets the key **over ADB**, pressed in the
-app on screen as the remote does. `pipup.send_key` takes the same route for media keys; home and back
-always go through the app.
+app on screen as the remote does. `pipup.send_key` takes the same route for media keys.
+
+#### The remote's other buttons (2.1.0)
+
+`pipup.send_key` also takes the remote's other buttons (PiPup #95): `up`, `down`, `left`, `right`, `ok`
+(also `center` or `select`), `menu`, `power`, `sleep`, `wakeup`, `volume_up`, `volume_down`, `mute`,
+`channel_up`, `channel_down`, `info`, `guide`, `settings`, `close_dialogs`, `screensaver`, and **any Android key name**
+such as `KEYCODE_TV_INPUT` (exactly capitals, digits and underscores). An app cannot press most of these
+keys itself (that needs a system permission), so:
+
+| Key | How it is sent |
+|---|---|
+| `up` `down` `left` `right` `ok` | the app, on Android 13 or newer with its accessibility service (app ≥ 1.1.0); else over ADB |
+| `home` `back` | the app with its accessibility service; else over ADB |
+| `volume_up` `volume_down` `mute` | the app's volume control (no ADB needed) |
+| `wakeup` | the app (app ≥ 1.1.0): the screen on and the screensaver ended, **nothing else pressed**, and nothing at all when the screen is on already. When the screen stays off: `KEYCODE_WAKEUP` over ADB, and once more after 2 s if it is still dark (2.1.0) |
+| `close_dialogs` | the app up to Android 11; from Android 12 only over ADB (`am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS`), since Android refuses it to apps |
+| `screensaver` | over ADB (2.1.0): starts the screensaver (`am start -n com.android.systemui/.Somnambulator`), which an app cannot. A TV without that screen gives an error |
+| everything else, `KEYCODE_*` | over ADB |
+
+**A media key no session took** (2.1.0, app ≥ 1.1.0). The app now says whether a media session
+took play, pause and the other media keys (`session: false` in the answer). When none did, for example
+Plex on a SHIELD, which publishes no session, ha-pipup presses the key over ADB on a TV with a tested ADB
+setup, and otherwise logs a warning instead of a quiet success. `media_seek` and `pipup.seek` fail with
+*no media session plays* there, instead of seeking another app.
+
+"Over ADB" needs a tested ADB setup on that TV: install method ADB under *Advanced install*, or one of
+its ADB switches. Without it the action fails with a hint, rather than making the TV ask *Allow
+debugging?* in front of whoever is watching.
+
+Since 2.1.0 the keys share one ADB connection per TV, kept open for 5 minutes after the last key, so a series of D-pad presses does not set up a new connection (1–5 s) for every key. A connection the TV
+dropped in the meantime (standby) is replaced at the next key, within the same call. Installing still
+uses a connection of its own.
+
+```yaml
+- action: pipup.send_key
+  target:
+    entity_id: media_player.pipup_living_room
+  data:
+    key: KEYCODE_TV_INPUT
+```
+
+**Turn off with the sleep key over ADB** (*Advanced install*, 2.1.0). The app turns the screen off with
+Android's device-admin lock. On some TVs (TCL) that is a deep sleep that only the physical remote wakes
+from. With this switch on, the media player's off and the Screen switch send `KEYCODE_SLEEP` over ADB,
+as the remote's power button does. Saving refuses it on a TV without a tested ADB setup.
+
+**More about what is playing** (app ≥ 1.1.0). When the app's media session reports them, the media
+player shows `media_subtitle`, `media_description`, `media_album_artist`, `media_disc_number` and
+`media_track_number` as attributes, as the app reports them. Apps use these differently (a series in the
+subtitle, the season and episode as disc and track number); they are not yet mapped to series, season
+and episode.
 
 ### What is playing, seek and click (app ≥ 1.0.0)
 
@@ -325,6 +384,9 @@ title, artist, album, position and duration, `app_id` (the package) and `app_nam
 bar**. The grant is a notification-listener grant, because Android hands out media sessions only to
 notification listeners; PiPup's listener reads no notifications. Android ignores the grant on **low-RAM
 devices** (some Fire TV sticks); the media player's `media_access` attribute then says `low_ram`.
+When nothing plays, the attribute `media_reason` (2.1.0, app ≥ 1.1.0) says why: `no_session`
+(no app has a session), `no_session_in_front` (the app on screen has none, as Plex on a TCL and a SHIELD)
+or `stopped`.
 The media player also shows the session's **artwork** as its picture (cover, poster
 or the app's icon, whatever the app publishes; ha-pipup #61) and its transport buttons go to that session.
 
@@ -427,6 +489,15 @@ plays: the launcher, a menu, an app without a media session. On the media player
 That makes automations on "which app is open" possible without the Android Debug Bridge integration.
 The app reads package names and times only, nothing of what is on the screen. By hand:
 `adb shell appops set nl.rogro82.pipup GET_USAGE_STATS allow`, or `install.sh --apps`.
+
+**Watch Next** (2.1.0, app ≥ 1.1.0, PiPup #95). Some apps publish no media session, Plex on a
+TCL and a SHIELD among them, so the media player cannot say what they play. Many put what you watch on
+the launcher's *Continue watching / Up next* row. With **Watch Next (TV listings)** switched on (it needs
+*The app in front* as well), the media player then shows that app's latest tile: the episode as
+`media_title`, the show as `media_series_title`, `media_season`, `media_episode`, the duration and the
+poster as its picture. It is what the app last wrote to the row, not a live player state: there is no
+play/pause state, and the attribute `watch_next_saved_position` is the position the app saved
+(`watch_next_engaged_at` says when). Saving grants `READ_TV_LISTINGS` over ADB. Fire OS has no such row.
 
 **A picture of the screen.** Adds a **Screen** camera with what is on the TV, and makes the screen the
 media player's picture while nothing with artwork plays (the launcher, live TV, a menu). Needs
@@ -660,6 +731,26 @@ data:
     🏠 House: {{ states('sensor.house_power') | int(0) }} W
     🔌 Grid: {{ net | abs }} W {{ 'import' if net > 0 else 'export' }}
     🚗 Battery: {{ states('sensor.car_battery') | int(0) }}%
+```
+
+### Workout banner with a clock that ticks on the TV
+
+Update the banner every 5 s from a `repeat` loop; `{clock}` still shows every second (app ≥ 1.1.0).
+Send `running: false` the moment the treadmill stops: the clock stops at once. If the updates stop
+(Home Assistant restarts), it stops by itself after `max_ahead` seconds.
+
+```yaml
+action: pipup.show
+target:
+  entity_id: binary_sensor.pipup_gym_tv_popup
+data:
+  popup_id: treadmill
+  duration: 20
+  position: top_right
+  title: "🏃 {clock} · {{ states('sensor.treadmill_speed') }} km/h"
+  clock:
+    seconds: "{{ states('sensor.treadmill_elapsed_time') | int(0) }}"
+    running: "{{ is_state('sensor.treadmill_status', 'running') }}"
 ```
 
 ### Doorbell popup with an "open the door" button
@@ -989,7 +1080,9 @@ The integration can do that ADB install itself, in pure Python, so it also works
 | What is playing (media session access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [What is playing, seek and click](#what-is-playing-seek-and-click-app--100)) | off |
 | Apps PiPup may press buttons in | comma-separated packages; filled in switches PiPup control on, empty switches it off (app ≥ 1.0.0) | empty |
 | The app in front (usage access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [The app in front and a picture of the screen](#the-app-in-front-and-a-picture-of-the-screen-app--100)) | off |
+| Watch Next (TV listings) | on / off — `READ_TV_LISTINGS` granted or revoked over ADB when it changes (app ≥ 1.1.0; needs *The app in front*) | off |
 | A picture of the screen | on / off — saving makes a token, sends it over ADB and switches PiPup control on (app ≥ 1.0.0, Android 11+) | off |
+| Turn off with the sleep key over ADB | on / off — off on the media player and the Screen switch sends `KEYCODE_SLEEP` over ADB (2.1.0, see [The remote's other buttons](#the-remotes-other-buttons-210)) | off |
 
 Turn on **network debugging (ADB)** in the TV's developer options first. Choosing Auto or ADB tests the
 connection when you save. With a key the TV does not know yet, the TV shows *Allow debugging from this

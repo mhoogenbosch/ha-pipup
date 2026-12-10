@@ -140,7 +140,6 @@ class PiPupReloadButton(PiPupEntity, ButtonEntity):
 
     _attr_translation_key = "reload"
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:reload"
 
     def __init__(self, coordinator: PiPupCoordinator, entry) -> None:
         """Initialize the button."""

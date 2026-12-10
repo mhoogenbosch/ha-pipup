@@ -39,7 +39,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util import slugify
 
-from .adb import AdbError, PiPupAdb, effective_method, requires_remote
+from .adb import AdbError, PiPupAdb, adb_ready, effective_method, requires_remote
 from .api import PiPupClient, PiPupError, PiPupUnsupportedError
 from .parent import PARENT_DOMAINS
 from .const import (
@@ -52,11 +52,14 @@ from .const import (
     CONF_BETA_UPDATES,
     CONF_CLICK_PACKAGES,
     CONF_FOREGROUND_APP,
+    CONF_WATCH_NEXT,
     CONF_INSTALL_METHOD,
     CONF_MEDIA_ACCESS,
     CONF_SCREEN_TOKEN,
     CONF_SCREENSHOT,
+    CONF_SLEEP_OVER_ADB,
     FOREGROUND_SCREEN_MIN_APP_VERSION,
+    WATCH_NEXT_MIN_APP_VERSION,
     MEDIA_CLICK_MIN_APP_VERSION,
     CONF_QUIET_END,
     CONF_QUIET_START,
@@ -85,6 +88,7 @@ from .const import (
     CONF_DEFAULT_STACK,
     CONF_DEFAULT_VIDEO_DECODER,
     CONF_DEFAULT_BUTTON_SIZE,
+    CONF_DEFAULT_POPUP_WIDTH,
     CONF_DEFAULT_DISMISS_SCREENSAVER,
     CONF_DEFAULT_MUTED,
     CONF_DEFAULT_SOUND,
@@ -363,6 +367,7 @@ _GRANT_DEFAULTS = {
     CONF_MEDIA_ACCESS: False,
     CONF_CLICK_PACKAGES: "",
     CONF_FOREGROUND_APP: False,
+    CONF_WATCH_NEXT: False,
     CONF_SCREENSHOT: False,
 }
 
@@ -448,6 +453,9 @@ class PiPupOptionsFlow(OptionsFlow):
             # switching one on; switching off stays possible on any app
             if _needs_newer_app(FOREGROUND_SCREEN_MIN_APP_VERSION, version):
                 return "foreground_screen_needs_app"
+        if options.get(CONF_WATCH_NEXT) and not stored.get(CONF_WATCH_NEXT):
+            if _needs_newer_app(WATCH_NEXT_MIN_APP_VERSION, version):
+                return "watch_next_needs_app"
         if _needs_newer_app(MEDIA_CLICK_MIN_APP_VERSION, version):
             return "media_click_needs_app"
         return None
@@ -482,6 +490,9 @@ class PiPupOptionsFlow(OptionsFlow):
                 foreground = options.get(CONF_FOREGROUND_APP, False)
                 if foreground != stored.get(CONF_FOREGROUND_APP, False):
                     await adb.set_usage_access(foreground)
+                watch_next = options.get(CONF_WATCH_NEXT, False)
+                if watch_next != stored.get(CONF_WATCH_NEXT, False):
+                    await adb.set_watch_next(watch_next)
                 if screen != bool(stored.get(CONF_SCREENSHOT, False)):
                     await adb.set_screen_token(
                         options.get(CONF_SCREEN_TOKEN, "") if screen else "",
@@ -558,6 +569,8 @@ class PiPupOptionsFlow(OptionsFlow):
             )
             # 0 = no default (classic look)
             options[CONF_DEFAULT_BUTTON_SIZE] = user_input.get(CONF_DEFAULT_BUTTON_SIZE, 0)
+            # 2.1.0b3 (PiPup #101): 0 = the width follows the content
+            options[CONF_DEFAULT_POPUP_WIDTH] = int(user_input.get(CONF_DEFAULT_POPUP_WIDTH, 0))
             options[CONF_DEFAULT_ANIMATION] = user_input.get(CONF_DEFAULT_ANIMATION, "none")
             options[CONF_DEFAULT_STACK] = user_input.get(CONF_DEFAULT_STACK, "none")
             # 1.32.0b4 (ha-pipup #60): auto = the app decides
@@ -624,7 +637,10 @@ class PiPupOptionsFlow(OptionsFlow):
             options[CONF_CLICK_PACKAGES] = ",".join(packages)
             # app >= 0.33.0 (PiPup #88, #89)
             options[CONF_FOREGROUND_APP] = bool(advanced.get(CONF_FOREGROUND_APP, False))
+            options[CONF_WATCH_NEXT] = bool(advanced.get(CONF_WATCH_NEXT, False))
             options[CONF_SCREENSHOT] = bool(advanced.get(CONF_SCREENSHOT, False))
+            # 2.1.0b1 (PiPup #95): turn off with KEYCODE_SLEEP over ADB
+            options[CONF_SLEEP_OVER_ADB] = bool(advanced.get(CONF_SLEEP_OVER_ADB, False))
             if not options[CONF_SCREENSHOT]:
                 options.pop(CONF_SCREEN_TOKEN, None)
             elif not options.get(CONF_SCREEN_TOKEN):
@@ -647,6 +663,10 @@ class PiPupOptionsFlow(OptionsFlow):
             elif options[CONF_BETA_UPDATES] and not self._needs_adb(options):
                 # the app's own update only knows releases; betas need HA's ADB install
                 errors[CONF_ADVANCED_INSTALL] = "beta_needs_adb"
+            elif options[CONF_SLEEP_OVER_ADB] and not adb_ready(options, self._device_data()):
+                # the sleep key only goes over a tested ADB setup (no "Allow debugging?"
+                # prompt on a TV that someone turns off)
+                errors[CONF_ADVANCED_INSTALL] = "sleep_needs_adb"
             elif self._grants_changed(options):
                 # applying them connects too, so this also tests a changed ADB setup
                 error = self._grants_unsupported(options) or await self._apply_grants(
@@ -732,6 +752,10 @@ class PiPupOptionsFlow(OptionsFlow):
                         CONF_DEFAULT_BUTTON_SIZE,
                         default=opts.get(CONF_DEFAULT_BUTTON_SIZE, 0),
                     ): vol.All(vol.Coerce(float), vol.Range(min=0, max=96)),
+                    vol.Optional(
+                        CONF_DEFAULT_POPUP_WIDTH,
+                        default=opts.get(CONF_DEFAULT_POPUP_WIDTH, 0),
+                    ): vol.All(vol.Coerce(int), vol.Range(min=0, max=3840)),
                     vol.Optional(
                         CONF_DEFAULT_ANIMATION,
                         default=opts.get(CONF_DEFAULT_ANIMATION, "none"),
@@ -872,8 +896,16 @@ class PiPupOptionsFlow(OptionsFlow):
                                     default=opts.get(CONF_FOREGROUND_APP, False),
                                 ): bool,
                                 vol.Required(
+                                    CONF_WATCH_NEXT,
+                                    default=opts.get(CONF_WATCH_NEXT, False),
+                                ): bool,
+                                vol.Required(
                                     CONF_SCREENSHOT,
                                     default=opts.get(CONF_SCREENSHOT, False),
+                                ): bool,
+                                vol.Required(
+                                    CONF_SLEEP_OVER_ADB,
+                                    default=opts.get(CONF_SLEEP_OVER_ADB, False),
                                 ): bool,
                             }
                         ),

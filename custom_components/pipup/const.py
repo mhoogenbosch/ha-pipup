@@ -61,8 +61,14 @@ CONF_BETA_UPDATES: Final = "beta_updates"
 # names only). screenshot = GET /screen.jpg; switching it on makes a token, which is sent
 # to the app over ADB and kept here, since the app answers only a request that carries it.
 CONF_FOREGROUND_APP: Final = "foreground_app"
+# 2.1.0b5 (PiPup #95): READ_TV_LISTINGS over ADB, for the Watch Next tile (app >= 1.1.0-beta.5)
+CONF_WATCH_NEXT: Final = "watch_next"
 CONF_SCREENSHOT: Final = "screenshot"
 CONF_SCREEN_TOKEN: Final = "screen_token"
+# 2.1.0b1 (PiPup #95): turn the TV off with KEYCODE_SLEEP over ADB, as the remote's power
+# button does, instead of the app's /power off (device admin lockNow). On a TCL lockNow is
+# a deep sleep that only the physical remote wakes from. Needs a tested ADB setup.
+CONF_SLEEP_OVER_ADB: Final = "sleep_over_adb"
 DEFAULT_QUIET_START: Final = "03:00:00"
 DEFAULT_QUIET_END: Final = "05:00:00"
 # a repair only after this many failed nights in a row (or at once when the user
@@ -88,6 +94,8 @@ CONF_DEFAULT_ICON_WIDTH: Final = "default_icon_width"
 CONF_DEFAULT_SOUND: Final = "default_sound"
 CONF_DEFAULT_DISMISS_SCREENSAVER: Final = "default_dismiss_screensaver"
 CONF_DEFAULT_BUTTON_SIZE: Final = "default_button_size"
+# 2.1.0b3 (PiPup #101): fixed popup width in px; 0 = the width follows the content
+CONF_DEFAULT_POPUP_WIDTH: Final = "default_popup_width"
 CONF_DEFAULT_ANIMATION: Final = "default_animation"
 CONF_DEFAULT_STACK: Final = "default_stack"
 # 1.32.0b4 (ha-pipup #60): the decoder for the video route (RTSP/HLS through the app's
@@ -144,7 +152,17 @@ ATTR_KEY: Final = "key"
 KEYS: Final = [
     "play_pause", "play", "pause", "stop", "next", "previous",
     "rewind", "fast_forward", "home", "back",
+    # 2.1.0b1 (PiPup #95): the remote's other buttons. The app presses D-pad/OK itself on
+    # Android 13+ and closes system dialogs up to Android 11; the rest goes over ADB
+    # (a TV with a tested ADB setup). Volume goes through the app's /volume.
+    "up", "down", "left", "right", "ok", "menu", "power", "sleep", "wakeup",
+    "volume_up", "volume_down", "mute", "channel_up", "channel_down", "info", "guide",
+    "settings", "close_dialogs",
+    # 2.1.0b3 (PiPup #95): start the screensaver, over ADB
+    "screensaver",
 ]
+# other names for a key in KEYS (what people call OK)
+KEY_ALIASES: Final = {"center": "ok", "select": "ok", "enter": "ok"}
 CONTROL_MIN_APP_VERSION: Final = "0.29.0"
 # app >= 0.32.0 (PiPup #83): read/seek the media session, press a view in an app
 ATTR_CLICK: Final = "click"
@@ -163,6 +181,7 @@ ATTR_SEEK_OFFSET: Final = "offset"
 CLICK_MAX_WAIT: Final = 30  # 15 before app 0.32.0-beta.2
 MEDIA_CLICK_MIN_APP_VERSION: Final = "0.32.0"
 FOREGROUND_SCREEN_MIN_APP_VERSION: Final = "0.33.0"
+WATCH_NEXT_MIN_APP_VERSION: Final = "1.1.0"
 ATTR_MEDIA_WIDTH: Final = "media_width"
 ATTR_MEDIA_HEIGHT: Final = "media_height"
 ATTR_MUTED: Final = "muted"
@@ -172,6 +191,8 @@ ATTR_TTS: Final = "tts"
 ATTR_TTS_LANGUAGE: Final = "tts_language"
 ATTR_BUTTONS: Final = "buttons"
 ATTR_SHOW_PROGRESS: Final = "show_progress"
+# app >= 1.1.0: a running time for {clock} in title/message, advanced on the TV between updates
+ATTR_CLOCK: Final = "clock"
 ATTR_URGENCY: Final = "urgency"
 # app >= 0.7.0: explicit border styling, each overriding its part of `urgency`
 ATTR_BORDER_COLOR: Final = "border_color"
@@ -201,6 +222,7 @@ ATTR_TRANSPARENT: Final = "transparent"
 ATTR_BRING_TO_FRONT: Final = "bring_to_front"
 ATTR_ALL: Final = "all"
 ATTR_BUTTON_SIZE: Final = "button_size"
+ATTR_POPUP_WIDTH: Final = "popup_width"
 ATTR_BUTTON_COLOR: Final = "button_color"
 ATTR_BUTTON_FOCUS_COLOR: Final = "button_focus_color"
 ATTR_BUTTON_TEXT_COLOR: Final = "button_text_color"

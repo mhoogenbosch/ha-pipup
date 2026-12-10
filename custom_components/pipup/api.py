@@ -36,6 +36,15 @@ class PiPupUnsupportedError(PiPupError):
     """Device responds but does not support the fork API (/state)."""
 
 
+class PiPupVolumeIgnoredError(PiPupError):
+    """The TV dropped a volume level (app >= 1.1.0-beta.6, PiPup #102).
+
+    A box that hands the volume to the TV over HDMI-CEC plays at full volume, and
+    Android drops a level an app sets without an error (an NVIDIA SHIELD). The app
+    checks whether the level took and answers 409 when it did not.
+    """
+
+
 class PiPupClient:
     """Async client for a single PiPup device."""
 
@@ -374,7 +383,9 @@ class PiPupClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise PiPupError(f"Cannot reach PiPup at {self._base}: {err}") from err
 
-    async def media_art(self, package: str | None = None) -> tuple[bytes | None, str | None]:
+    async def media_art(
+        self, package: str | None = None, watch_next: bool = False
+    ) -> tuple[bytes | None, str | None]:
         """The artwork of the media session (app >= 0.32.0-beta.4): (bytes, content type).
 
         (None, None) when the session has no artwork (404). 501 (no media session
@@ -383,7 +394,11 @@ class PiPupClient:
         try:
             async with self._session.get(
                 f"{self._base}/media/art",
-                params={"package": package} if package else None,
+                # 2.1.0b5 (PiPup #95): watchNext=true is the poster of the Watch Next tile
+                params=(
+                    {"watchNext": "true"} if watch_next
+                    else {"package": package} if package else None
+                ),
                 headers=self._headers,
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
@@ -486,7 +501,9 @@ class PiPupClient:
         """POST a TV-control call; the app answers JSON with ok + message.
 
         501 (this device cannot, e.g. a fixed volume) is raised as
-        PiPupUnsupportedError, every other failure as PiPupError with the app's message.
+        PiPupUnsupportedError, a volume level the TV dropped (409 on /volume, app >=
+        1.1.0-beta.6) as PiPupVolumeIgnoredError, every other failure as PiPupError with
+        the app's message.
         `timeout` is longer for calls the app holds while it waits for a view.
         """
         try:
@@ -508,6 +525,8 @@ class PiPupClient:
                 message = body.get("message") or text
                 if resp.status == 501:
                     raise PiPupUnsupportedError(message)
+                if resp.status == 409 and path == "/volume":
+                    raise PiPupVolumeIgnoredError(message)
                 raise PiPupError(f"{path.lstrip('/')} failed ({resp.status}): {message}")
         except PiPupError:
             raise
