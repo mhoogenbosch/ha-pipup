@@ -102,7 +102,7 @@
               "media_access": "Laat PiPup de actieve mediasessie van elke app lezen (titel, spelen of pauze, positie) en erin zoeken, voor de mediaspeler. Wordt bij opslaan via ADB gegeven; het is een toegang voor meldingen-luisteraars, maar PiPup leest geen meldingen. Android negeert hem op toestellen met weinig geheugen. App 1.0.0 of nieuwer.",
               "click_packages": "Pakketnamen gescheiden door komma's, bijv. com.plexapp.android. Ingevuld: zet de aparte bedieningsdienst van PiPup aan (een toegankelijkheidsdienst die alleen tijdens een klik-aanroep naar het scherm kijkt, alleen in deze apps, en er niets van teruggeeft) en zet deze lijst bij opslaan via ADB. Leeg: zet de bedieningsdienst uit. App 1.0.0 of nieuwer.",
               "foreground_app": "Laat PiPup melden welke app op het scherm staat, ook als er niets speelt (de launcher, een menu): de bron van de mediaspeler, en zijn app als er geen mediasessie actief is. Wordt bij opslaan via ADB gegeven. PiPup leest alleen pakketnamen en tijden, niets van wat er op het scherm staat. App 1.0.0 of nieuwer.",
-              "watch_next": "Laat PiPup lezen wat een app op de rij Verder kijken / Hierna van de launcher zette, zodat de mediaspeler een titel, aflevering en poster toont voor een app zonder mediasessie (Plex). Vereist ook De app op het scherm. Wordt bij opslaan via ADB gegeven. App 1.1.0-beta.5 of nieuwer.",
+              "watch_next": "Laat PiPup lezen wat een app op de rij Verder kijken / Hierna van de launcher zette, zodat de mediaspeler een titel, aflevering en poster toont voor een app zonder mediasessie (Plex). Vereist ook De app op het scherm. Wordt bij opslaan via ADB gegeven. App 1.1.0 of nieuwer.",
               "screenshot": "Voegt een camera toe met wat er op het tv-scherm staat, en toont het scherm als afbeelding van de mediaspeler zolang er niets met artwork speelt. Opslaan maakt een token, stuurt dat via ADB naar de app en zet de bedieningsdienst van PiPup aan (die de afbeelding maakt). De app antwoordt alleen op een verzoek met dat token, één afbeelding per verzoek; beveiligde video (Netflix en dergelijke) komt er zwart uit. Android 11 of nieuwer, app 1.0.0 of nieuwer. Uit: wist het token op de tv.",
               "sleep_over_adb": "Uitzetten (de mediaspeler en de schermschakelaar) stuurt KEYCODE_SLEEP via ADB, zoals de aan/uit-knop van de afstandsbediening, in plaats van de eigen route van de app (apparaatbeheer). Op sommige tv's (TCL) is de route van de app een diepe slaap waar alleen de echte afstandsbediening hem uit wekt. Vereist ADB op deze tv (installatiemethode ADB, of een van de ADB-schakelaars hierboven)."
             }
@@ -127,7 +127,7 @@
       "adb_grant_failed": "ADB is verbonden, maar de tv nam de wijziging niet aan. Het logboek bevat het antwoord van de tv.",
       "foreground_screen_needs_app": "Niet opgeslagen: de app op het scherm en de afbeelding van het scherm vereisen PiPup-app 1.0.0 of nieuwer op deze tv. Werk eerst de app bij (voor een testversie: zet Bèta-versies van de app aan, sla op en druk op Installeren bij de update-entiteit) en zet dit daarna aan.",
       "sleep_needs_adb": "Uitzetten met de slaaptoets vereist ADB op deze tv: zet de installatiemethode op ADB (of zet een van de ADB-opties hierboven aan) en sla opnieuw op.",
-      "watch_next_needs_app": "Niet opgeslagen: Watch Next vereist PiPup-app 1.1.0-beta.5 of nieuwer op deze tv. Werk eerst de app bij en zet het daarna aan."
+      "watch_next_needs_app": "Niet opgeslagen: Watch Next vereist PiPup-app 1.1.0 of nieuwer op deze tv. Werk eerst de app bij en zet het daarna aan."
     }
   },
   "entity": {
@@ -600,7 +600,7 @@
         },
         "popup_width": {
           "name": "Popupbreedte",
-          "description": "Een vaste popupbreedte in pixels, inclusief padding: titel en bericht lopen door op een volgende regel en de hoogte groeit mee (app 1.1.0-beta.3 of nieuwer). Media houdt zijn eigen maat. 0 of weggelaten: de breedte volgt de inhoud."
+          "description": "Een vaste popupbreedte in pixels, inclusief padding: titel en bericht lopen door op een volgende regel en de hoogte groeit mee (app 1.1.0 of nieuwer). Media houdt zijn eigen maat. 0 of weggelaten: de breedte volgt de inhoud."
         },
         "button_color": {
           "name": "Knopkleur",
