@@ -217,6 +217,10 @@ show:
     show_progress:
       selector:
         boolean:
+    clock:
+      example: "{seconds: 3654, running: true}"
+      selector:
+        object:
     buttons:
       example: "[{id: unlock, label: Voordeur openen}]"
       selector:

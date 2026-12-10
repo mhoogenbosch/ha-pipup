@@ -9,6 +9,15 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.1.0b7] — 2026-12-10 (test release: a clock that ticks on the TV)
+Pre-release for testing *(app 1.1.0-beta.8)*; HACS only offers it with *Show beta versions* on.
+### Added
+- **`clock` on `pipup.show`** *(app ≥ 1.1.0)*: `{clock}` in `title` or `message` shows a running time
+  that the TV advances every second between updates (`seconds`, `running`, optional `max_ahead`
+  0–60). `running` is required, so the automation always says whether the clock counts; the TV never
+  counts more than `max_ahead` (default 6) seconds past the last update, so the clock stops by itself
+  when Home Assistant stops sending. An older app shows `{clock}` as written.
+
 ## [v2.1.0b6] — 2026-12-08 (test release: no stale session of a background app, no slider where the TV drops a level, icons)
 Pre-release for testing *(app 1.1.0-beta.6; the two fixes also work with app 1.0.0)*; HACS only offers it with
 *Show beta versions* on. Reported by @4hot (PiPup #102).
