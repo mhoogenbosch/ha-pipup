@@ -9,6 +9,31 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.2.0] — 2026-12-12 (buttons that keep the popup open, up to six buttons, ADB with PiPup's own key; with app 1.2.0)
+The stable release of 2.2.0b1 and 2.2.0b2 (below). Goes with app 1.2.0, which ha-pipup offers as an update
+on each TV. The buttons were asked for and tested by @adamkosmider (PiPup #106); the ADB change comes from
+the HACS review.
+
+> [!IMPORTANT]
+> ### ⚠️ Breaking change: ADB always uses PiPup's own key
+> The **ADB key** choice under *Advanced install* is gone: ha-pipup no longer reads the Android TV
+> integration's key and always signs with its own (`.storage/pipup_adbkey`). **What you have to do:** a TV
+> that used the Android TV key gets a repair, *allow PiPup's own ADB key once*. Stand at that TV, press
+> Submit and accept *Allow USB debugging?* with **Always allow** + OK. Until then only the ADB features fail
+> on that TV; popups keep working. Other TVs need nothing. See [Upgrading to 2.2.0](README.md#upgrading-to-220).
+
+### Added
+- **`buttons_keep_open`** and a per-button **`keep_open`** *(app ≥ 1.2.0)*: the popup with its live feed
+  stays on screen after a press. The pressed button turns green for half a second *(app ≥ 1.2.0)*.
+- **Up to six buttons**, on several rows *(app ≥ 1.2.0)*.
+- **Repair "allow PiPup's own ADB key once"** for every TV that used the Android TV integration's key.
+### Changed
+- **ADB always signs with PiPup's own key**; the `adb_key` option is removed by a config entry migration.
+- **The button token of a keep-open popup takes several presses** and lives as long as the popup.
+### Docs
+- Upgrading to 2.2.0: what to do when the TV shows no prompt (an earlier unanswered one can still be
+  pending; restart the TV).
+
 ## [v2.2.0b2] — 2026-12-12 (test release: ADB always with PiPup's own key — breaking)
 A **prerelease**. Goes with app 1.2.0-beta.1.
 
@@ -856,6 +881,7 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.2.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0
 [v2.2.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0b2
 [v2.2.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0b1
 [v2.1.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0

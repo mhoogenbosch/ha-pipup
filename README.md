@@ -132,7 +132,8 @@ once, to grant access (or for installs and waking where you switch that on); it 
     an older app puts them all on one row)
   - `buttons_keep_open` → a press fires its event and the popup, with its live feed, stays on screen
     (app ≥ 1.2.0), so one camera popup can switch the garden lights and open the garage door while
-    you keep watching. A button's own `keep_open` wins: `{id: close, label: "✕", keep_open: false}`
+    you keep watching. The pressed button turns green for half a second, so you see the press went
+    through. A button's own `keep_open` wins: `{id: close, label: "✕", keep_open: false}`
     still closes a keep-open popup. BACK and `duration` close it as before; an older app closes the
     popup on every press
   - `show_progress` → animated countdown bar for finite durations (app ≥ 0.3.0)
@@ -258,6 +259,9 @@ What happens when you update:
 - Go to that TV with its remote and press **Submit** in the repair. Within 30 seconds the TV asks
   *Allow USB debugging?*: tick **Always allow from this computer** and choose **OK**. The repair is then
   gone. It also disappears by itself as soon as any ADB action with the new key works.
+- No prompt on the TV? An earlier *Allow USB debugging?* that nobody answered can still be pending
+  (Android shows one at a time). Answer or cancel it, and if the TV then still asks nothing, restart the
+  TV and press **Submit** again.
 - Until a TV allows the new key, only the ADB features fail on it (installing app updates over ADB,
   automatic updates on Android &lt; 12, keys over ADB, the grants). **Popups keep working.**
 
