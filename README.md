@@ -799,6 +799,58 @@ actions:
       message: "Front door opened via the living-room TV"
 ```
 
+### Camera popup that stays open, with more buttons (app ≥ 1.2.0)
+
+With `buttons_keep_open` a press fires `pipup_button` and the popup, with its live feed, stays on screen,
+so you can switch several things and keep watching. Up to six buttons; the app puts more than three on
+several rows. A button with `keep_open: false` still closes the popup, and so do BACK and `duration`.
+
+```yaml
+# 1) show the garden camera with four buttons
+- action: pipup.show
+  target:
+    entity_id: binary_sensor.pipup_living_room_popup
+  data:
+    popup_id: garden
+    duration: 120
+    camera_entity: camera.garden
+    buttons_keep_open: true
+    buttons:
+      - id: garden_lights
+        label: "💡 Garden lights"
+      - id: garage_door
+        label: "🚗 Garage door"
+      - id: canopy
+        label: "⛱️ Canopy"
+      - id: close
+        label: "✕"
+        keep_open: false
+
+# 2) one automation acts on every press, as often as the buttons are pressed
+triggers:
+  - trigger: event
+    event_type: pipup_button
+    event_data:
+      popup_id: garden
+actions:
+  - choose:
+      - conditions: "{{ trigger.event.data.button == 'garden_lights' }}"
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.garden
+      - conditions: "{{ trigger.event.data.button == 'garage_door' }}"
+        sequence:
+          - action: cover.toggle
+            target:
+              entity_id: cover.garage_door
+      - conditions: "{{ trigger.event.data.button == 'canopy' }}"
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: light.canopy
+```
+
 ### Calendar reminder 15 minutes ahead
 
 ```yaml
