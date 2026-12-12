@@ -46,6 +46,9 @@ show:
     buttons_inline:
       selector:
         boolean:
+    buttons_keep_open:
+      selector:
+        boolean:
     padding:
       selector:
         number:

@@ -9,6 +9,70 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.2.0] — 2026-12-12 (buttons that keep the popup open, up to six buttons, ADB with PiPup's own key; with app 1.2.0)
+The stable release of 2.2.0b1 and 2.2.0b2 (below). Goes with app 1.2.0, which ha-pipup offers as an update
+on each TV. The buttons were asked for and tested by @adamkosmider (PiPup #106); the ADB change comes from
+the HACS review.
+
+> [!IMPORTANT]
+> ### ⚠️ Breaking change: ADB always uses PiPup's own key
+> The **ADB key** choice under *Advanced install* is gone: ha-pipup no longer reads the Android TV
+> integration's key and always signs with its own (`.storage/pipup_adbkey`). **What you have to do:** a TV
+> that used the Android TV key gets a repair, *allow PiPup's own ADB key once*. Stand at that TV, press
+> Submit and accept *Allow USB debugging?* with **Always allow** + OK. Until then only the ADB features fail
+> on that TV; popups keep working. Other TVs need nothing. See [Upgrading to 2.2.0](README.md#upgrading-to-220).
+
+### Added
+- **`buttons_keep_open`** and a per-button **`keep_open`** *(app ≥ 1.2.0)*: the popup with its live feed
+  stays on screen after a press. The pressed button turns green for half a second *(app ≥ 1.2.0)*.
+- **Up to six buttons**, on several rows *(app ≥ 1.2.0)*.
+- **Repair "allow PiPup's own ADB key once"** for every TV that used the Android TV integration's key.
+### Changed
+- **ADB always signs with PiPup's own key**; the `adb_key` option is removed by a config entry migration.
+- **The button token of a keep-open popup takes several presses** and lives as long as the popup.
+### Docs
+- Upgrading to 2.2.0: what to do when the TV shows no prompt (an earlier unanswered one can still be
+  pending; restart the TV).
+
+## [v2.2.0b2] — 2026-12-12 (test release: ADB always with PiPup's own key — breaking)
+A **prerelease**. Goes with app 1.2.0-beta.1.
+
+> [!IMPORTANT]
+> ### ⚠️ Breaking change: ADB always uses PiPup's own key
+> The **ADB key** choice under *Advanced install* is gone. Until 2.1.x a TV could use the Android TV
+> integration's key (`.storage/androidtv_adbkey`); a custom integration should not read another
+> integration's credentials (HACS review), so ha-pipup now always signs with its own key
+> (`.storage/pipup_adbkey`). **What you have to do:** a TV that used the Android TV key is switched over
+> by itself and gets a repair, *allow PiPup's own ADB key once*. Stand at that TV, press Submit in the
+> repair and accept *Allow USB debugging?* with **Always allow** + OK. Until then only the ADB features
+> fail on that TV (app updates over ADB, keys over ADB, the grants); popups keep working. A TV that
+> already used PiPup's own key, or no ADB at all, needs nothing. See
+> [Upgrading to 2.2.0](README.md#upgrading-to-220).
+
+### Changed
+- **ADB always signs with PiPup's own key.** The `adb_key` option, the error *the Android TV
+  integration's ADB key does not exist* and every read of `.storage/androidtv_adbkey` are removed. The
+  config entry moves to version 1.2; the migration drops the option.
+### Added
+- **Repair "allow PiPup's own ADB key once"**, for every TV that used the Android TV integration's key.
+  *Submit* connects with PiPup's own key and waits 30 s for the TV's answer, so the prompt appears while
+  you stand at the TV. It disappears when that works, or by itself after any successful ADB action with
+  the new key.
+
+## [v2.2.0b1] — 2026-12-12 (test release: buttons that keep the popup open, up to six buttons)
+A **prerelease**. Goes with app 1.2.0-beta.1. Asked for by @adamkosmider (PiPup #106).
+### Added
+- **`buttons_keep_open`** *(app ≥ 1.2.0)*: a button press fires `pipup_button` and the popup, with its
+  live feed, stays on screen, so one camera popup can switch the garden lights and open the garage door
+  while you keep watching. A button's own `keep_open` wins, so a "Close" button with `keep_open: false`
+  still closes it. BACK and `duration` close it as before. An older app closes the popup on a press.
+- **Up to six buttons** (was three). The app puts more than three on several rows *(app ≥ 1.2.0)*.
+### Changed
+- **The button token of a keep-open popup takes several presses.** A press of a keep-open button leaves
+  it valid; any other press uses it up, as before. It lives as long as the popup (its `duration` plus a
+  minute, at least 15 minutes, at most 24 hours for an indefinite popup) and ends when the app reports
+  the popup gone or when a popup with the same id on the same TV replaces it.
+
 ## [v2.1.0] — 2026-12-10 (the remote's other buttons, Watch Next, popup width, a clock that ticks; with app 1.1.0)
 The stable release of everything tested in 2.1.0b1 to 2.1.0b7 (below). Goes with app 1.1.0, which ha-pipup
 offers as an update on each TV. Most of it was asked for by @Ltek (PiPup #95), with reports from @vMoff
@@ -817,6 +881,11 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.2.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0
+[v2.2.0b2]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0b2
+[v2.2.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0b1
+[v2.1.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0
+[v2.1.0b7]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b7
 [v2.1.0b6]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b6
 [v2.1.0b5]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b5
 [v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4

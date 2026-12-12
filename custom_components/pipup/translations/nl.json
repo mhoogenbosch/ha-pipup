@@ -81,7 +81,6 @@
             "data": {
               "install_method": "Installatiemethode",
               "adb_port": "ADB-poort",
-              "adb_key": "ADB-sleutel",
               "auto_update": "Automatische updates",
               "beta_updates": "Bèta-versies van de app",
               "quiet_start": "Rustig venster vanaf",
@@ -95,7 +94,6 @@
             },
             "data_description": {
               "install_method": "Self-update van de app: zoals voorheen; op Android < 12 vraagt de tv om een druk op OK. Automatisch: de eigen update van de app op Android 12+ (stil), een ADB-install op oudere versies. ADB: altijd ADB. Bij kiezen van Automatisch of ADB wordt de verbinding getest zodra je opslaat.",
-              "adb_key": "De eigen sleutel van PiPup (.storage/pipup_adbkey), of die van de Android TV-integratie, zodat een tv die die al vertrouwt geen nieuwe melding toont.",
               "auto_update": "Installeer een nieuwe PiPup-release vanzelf binnen het rustige venster: één tv tegelijk, nooit terwijl er een popup in beeld is, en op een tv die aan staat wordt de app nooit geopend. Een geslaagde update komt alleen in het logboek; een mislukte wordt de volgende nacht opnieuw geprobeerd, met een repair na 3 mislukte nachten (of meteen als er op de tv iets opgelost moet worden). Vereist ADB op Android < 12.",
               "beta_updates": "Bied ook de testversies van de app aan en installeer ze (prereleases zoals 1.0.0-beta.1), om een fix te proberen vóór de release. Alleen met installatiemethode ADB (of Automatisch waar dat ADB betekent): Home Assistant downloadt de APK dan zelf. Met automatische updates aan krijgt een tv 's nachts ook bèta's. Uit: weer alleen releases; een tv op een bèta gaat door naar de volgende release.",
               "quiet_start": "Lokale tijd. Een venster mag over middernacht lopen; dezelfde begin- en eindtijd = de hele dag.",
@@ -118,8 +116,7 @@
       "invalid_update_source": "Gebruik github:eigenaar/repo, een http(s)-map-URL met releases.json, of off.",
       "adb_cannot_connect": "ADB op de tv is niet bereikbaar. Zet netwerkfoutopsporing (ADB) aan in de ontwikkelaarsopties en controleer de poort.",
       "adb_not_authorized": "De tv heeft foutopsporing vanaf Home Assistant niet toegestaan.",
-      "adb_no_androidtv_key": "De ADB-sleutel van de Android TV-integratie bestaat niet. Kies de eigen sleutel.",
-      "adb_key_unreadable": "Het ADB-sleutelbestand (of de .pub ervan) is niet leesbaar. Kies de andere sleutel, of verwijder het beschadigde bestand uit .storage.",
+      "adb_key_unreadable": "Het ADB-sleutelbestand van PiPup (.storage/pipup_adbkey, of de .pub ervan) is niet leesbaar. Verwijder het beschadigde bestand uit .storage; bij de volgende verbinding wordt een nieuwe sleutel gemaakt.",
       "auto_update_needs_adb": "Op deze tv vraagt de eigen update van de app om een druk op de afstandsbediening, dus automatische updates vereisen installatiemethode Automatisch of ADB.",
       "beta_needs_adb": "Bèta-versies vereisen op deze tv installatiemethode ADB (of Automatisch waar dat ADB betekent): de eigen update van de app kent alleen releases.",
       "invalid_click_packages": "Gebruik pakketnamen gescheiden door komma's, bijv. com.plexapp.android,com.google.android.youtube.tv.",
@@ -415,12 +412,6 @@
         "adb": "ADB-install"
       }
     },
-    "adb_key": {
-      "options": {
-        "own": "Eigen sleutel van PiPup",
-        "androidtv": "Sleutel van de Android TV-integratie"
-      }
-    },
     "method": {
       "options": {
         "click": "Klikken",
@@ -526,6 +517,10 @@
           "name": "Knoppen in de regel",
           "description": "Zet de knoppen aan het eind van de titel-/berichtregel in plaats van op een eigen regel eronder, bijvoorbeeld één compacte ✕. Oudere apps negeren dit."
         },
+        "buttons_keep_open": {
+          "name": "Knoppen houden de popup open",
+          "description": "Een druk op een knop vuurt zijn event en laat de popup (met het livebeeld) staan; BACK en de duur sluiten hem nog wel. De eigen keep_open van een knop wint, bijvoorbeeld een Sluiten-knop met keep_open: false. App 1.2.0 of nieuwer; oudere apps sluiten de popup bij een druk."
+        },
         "tts": {
           "name": "Tekst uitspreken",
           "description": "Tekst die op de TV wordt uitgesproken wanneer de popup verschijnt (app 0.2.5 of nieuwer)."
@@ -560,7 +555,7 @@
         },
         "buttons": {
           "name": "Knoppen",
-          "description": "Maximaal 3 knoppen, te bedienen met de afstandsbediening (OK kiest, BACK sluit). Een lijst van objecten met een id en een label; een druk vuurt het pipup_button-event in Home Assistant en sluit de popup. App 0.3.0 of nieuwer."
+          "description": "Maximaal 6 knoppen, te bedienen met de afstandsbediening (OK kiest, BACK sluit); meer dan 3 komen op meerdere rijen. Een lijst van objecten met een id en een label, en eventueel keep_open: true/false (app 1.2.0 of nieuwer); een druk vuurt het pipup_button-event in Home Assistant en sluit de popup, tenzij de knop de popup open houdt. App 0.3.0 of nieuwer."
         },
         "icon": {
           "name": "Icoon",
@@ -807,6 +802,25 @@
           "use_adb": "Deze tv heeft geen scherm voor die permissie (Fire TV antwoordt bijvoorbeeld met een lege placeholder). Ken 'm toe via adb:\\n\\n`adb shell appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
           "cannot_connect": "De tv antwoordde niet. Probeer het opnieuw als hij bereikbaar is.",
           "not_loaded": "Dit PiPup-apparaat is nu niet geladen."
+        }
+      }
+    },
+    "adb_own_key": {
+      "title": "PiPup {name}: sta de eigen ADB-sleutel van PiPup één keer toe",
+      "fix_flow": {
+        "step": {
+          "connect": {
+            "title": "Eigen ADB-sleutel van PiPup toestaan op {name}",
+            "description": "Sinds ha-pipup 2.2.0 gebruikt ADB altijd de eigen sleutel van PiPup; de sleutel van de Android TV-integratie wordt niet meer gelezen. {name} ({host}) vertrouwde die sleutel, dus moet hij de eigen sleutel van PiPup één keer toestaan.\n\nGa met de afstandsbediening naar de tv en druk dan op Verzenden. Binnen 30 seconden vraagt de tv \"USB-foutopsporing toestaan?\": vink **Altijd toestaan vanaf deze computer** aan en kies **OK** (of **Toestaan**).\n\nTot die tijd werken alleen de ADB-functies niet (app-updates installeren, toetsen via ADB, de rechten); popups werken gewoon. De melding verdwijnt ook vanzelf zodra een ADB-actie met de nieuwe sleutel lukt."
+          }
+        },
+        "error": {
+          "not_authorized": "De tv heeft het niet op tijd toegestaan. Druk opnieuw op Verzenden en beantwoord de vraag op de tv binnen 30 seconden; verschijnt er geen vraag, controleer dan of netwerk-foutopsporing (ADB) nog aan staat.",
+          "cannot_connect": "ADB op de tv is niet bereikbaar. Staat de tv aan en staat netwerk-foutopsporing (ADB) aan?",
+          "key_unreadable": "Het ADB-sleutelbestand van PiPup (.storage/pipup_adbkey) is niet te lezen; verwijder het en de .pub en probeer opnieuw om een nieuwe te maken."
+        },
+        "abort": {
+          "not_loaded": "Dit PiPup-apparaat bestaat niet meer."
         }
       }
     },

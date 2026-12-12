@@ -49,6 +49,7 @@ from .const import (
     DEFAULT_UPDATE_SOURCE,
     DOMAIN,
     INSTALL_METHOD_ADB,
+    ISSUE_ADB_OWN_KEY,
     ISSUE_AUTO_UPDATE_FAILED,
     UPDATE_SOURCE_OFF,
 )
@@ -109,7 +110,6 @@ _AUTO_RUNNING_KEY = "auto_update_running"
 _USER_FIXABLE = {
     "not_authorized",
     "signature_mismatch",
-    "no_androidtv_key",
     "key_unreadable",
 }
 
@@ -691,7 +691,18 @@ class PiPupUpdateEntity(PiPupEntity, UpdateEntity):
             if detail:
                 message += f" ({detail})"
             _LOGGER.warning("%s: %s; next try tomorrow night", name, message)
-            if result in _USER_FIXABLE or self._auto_failures >= AUTO_UPDATE_MAX_FAILURES:
+            entry_id = self.coordinator.config_entry.entry_id
+            own_key_pending = (
+                result == "not_authorized"
+                and ir.async_get(self.hass).async_get_issue(
+                    DOMAIN, f"{ISSUE_ADB_OWN_KEY}_{entry_id}"
+                ) is not None
+            )
+            # 2.2.0: a TV that has not allowed PiPup's own key yet already has a repair
+            # that says what to do; a second one about the same refusal only confuses
+            if own_key_pending:
+                pass
+            elif result in _USER_FIXABLE or self._auto_failures >= AUTO_UPDATE_MAX_FAILURES:
                 ir.async_create_issue(
                     self.hass,
                     DOMAIN,

@@ -37,11 +37,12 @@ INSTALL_METHODS: Final = [INSTALL_METHOD_APP, INSTALL_METHOD_AUTO, INSTALL_METHO
 DEFAULT_INSTALL_METHOD: Final = INSTALL_METHOD_APP
 CONF_ADB_PORT: Final = "adb_port"
 DEFAULT_ADB_PORT: Final = 5555
-# which key signs the ADB connection: our own, or the Android TV integration's
-CONF_ADB_KEY: Final = "adb_key"
-ADB_KEY_OWN: Final = "own"
-ADB_KEY_ANDROIDTV: Final = "androidtv"
-ADB_KEYS: Final = [ADB_KEY_OWN, ADB_KEY_ANDROIDTV]
+# 2.2.0: ADB always signs with PiPup's own key (.storage/pipup_adbkey). Until 2.1.x an
+# option could pick the Android TV integration's key instead; another integration's key
+# is not ours to read (HACS review). The migration to config entry 1.2 drops the option
+# and raises ISSUE_ADB_OWN_KEY for every TV that used it.
+LEGACY_CONF_ADB_KEY: Final = "adb_key"
+LEGACY_ADB_KEY_ANDROIDTV: Final = "androidtv"
 # Automatic updates (1.30.0): a new release is installed by itself inside a quiet
 # window, one TV at a time; a failure retries the next night.
 CONF_AUTO_UPDATE: Final = "auto_update"
@@ -234,6 +235,11 @@ ATTR_LIVE_BADGE_POSITION: Final = "live_badge_position"
 LIVE_BADGE_POSITIONS: Final = ["top_left", "top_right", "bottom_left", "bottom_right"]
 ATTR_MEDIA_FULL_BLEED: Final = "media_full_bleed"
 ATTR_BUTTONS_INLINE: Final = "buttons_inline"
+# 2.2.0 (PiPup #106, app >= 1.2.0): a press leaves the popup open; a button's own keep_open wins
+ATTR_BUTTONS_KEEP_OPEN: Final = "buttons_keep_open"
+ATTR_BUTTON_KEEP_OPEN: Final = "keep_open"
+# 2.2.0 (PiPup #106): up to six buttons; the app puts more than three on several rows
+MAX_BUTTONS: Final = 6
 ATTR_ANIMATION: Final = "animation"
 # app >= 0.27.0: line up with other popups at the same position (#64)
 ATTR_STACK: Final = "stack"
@@ -253,10 +259,15 @@ EVENT_PUSH: Final = "pipup_event"
 # webhook that receives popup-button presses from the app; fires EVENT_BUTTON
 WEBHOOK_ID: Final = "pipup_buttons"
 EVENT_BUTTON: Final = "pipup_button"
-# hass.data key holding the single-use button-callback tokens
+# hass.data key holding the button-callback tokens (single use, unless a button keeps the popup open)
 DATA_BUTTON_TOKENS: Final = "button_tokens"
 # how long a button-callback token stays valid after the popup is shown
 BUTTON_TOKEN_TTL: Final = timedelta(minutes=15)
+# 2.2.0 (#106): a keep-open popup takes several presses for as long as it is shown; its token lives
+# for the popup's duration plus this margin (an indefinite one: KEEP_OPEN_TOKEN_MAX) and ends
+# earlier when the app reports the popup gone or a new popup with the same id replaces it
+KEEP_OPEN_TOKEN_MARGIN: Final = timedelta(minutes=1)
+KEEP_OPEN_TOKEN_MAX: Final = timedelta(hours=24)
 
 # screen on/off (app >= 0.7.0): /state publishes what the device can actually do
 POWER_STATE_ON: Final = "on"
@@ -269,6 +280,8 @@ POWER_SETTLE_DELAY: Final = 5
 
 # repair issue raised when the overlay app-op is missing (popups stay invisible)
 ISSUE_NO_OVERLAY: Final = "no_overlay_permission"
+# 2.2.0: a TV that trusted the Android TV integration's key has to allow PiPup's own once
+ISSUE_ADB_OWN_KEY: Final = "adb_own_key"
 # Same problem, different text: an issue may carry either a description (nothing to
 # press) or a fix flow, never both - and whether the TV can show the screen decides
 # which of the two the user gets.

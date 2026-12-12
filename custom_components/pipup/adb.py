@@ -37,14 +37,14 @@ from adb_shell.exceptions import (
 )
 from adb_shell.transport.tcp_transport_async import TcpTransportAsync
 
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import STORAGE_DIR
 
 from .const import (
-    ADB_KEY_ANDROIDTV,
     DOMAIN,
-    CONF_ADB_KEY,
     CONF_ADB_PORT,
     CONF_AUTO_UPDATE,
     CONF_CLICK_PACKAGES,
@@ -58,6 +58,7 @@ from .const import (
     INSTALL_METHOD_ADB,
     INSTALL_METHOD_APP,
     INSTALL_METHOD_AUTO,
+    ISSUE_ADB_OWN_KEY,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,7 +85,6 @@ CONTROL_RESTART_PAUSE = 2
 DEVICE_APK = "/data/local/tmp/pipup.apk"
 
 OWN_KEY = "pipup_adbkey"
-ANDROIDTV_KEY = "androidtv_adbkey"
 
 # connect: the TCP part; an unknown key additionally waits AUTH_TIMEOUT for the
 # "Allow debugging?" answer on the TV
@@ -121,7 +121,6 @@ REASONS: dict[str, str] = {
         "the TV did not allow debugging from Home Assistant: open the integration's "
         "options, Advanced install, and save to get the prompt again"
     ),
-    "no_androidtv_key": "the Android TV integration's ADB key does not exist",
     "key_unreadable": "the ADB key file cannot be read",
     "connection_lost": "the ADB connection dropped",
     "push_failed": "copying the APK to the TV failed",
@@ -385,8 +384,8 @@ class _KeyConnection:
             _LOGGER.debug("ADB: closing a key connection failed: %s", err)
 
 
-def _key_signature(options: dict[str, Any]) -> tuple[int, Any]:
-    return (int(options.get(CONF_ADB_PORT) or DEFAULT_ADB_PORT), options.get(CONF_ADB_KEY))
+def _key_signature(options: dict[str, Any]) -> int:
+    return int(options.get(CONF_ADB_PORT) or DEFAULT_ADB_PORT)
 
 
 def _key_connection(hass: HomeAssistant, host: str) -> _KeyConnection:
@@ -473,18 +472,13 @@ def _load_signer(path: str) -> PythonRSASigner:
     return PythonRSASigner.FromRSAKeyPath(path)
 
 
-async def async_get_signer(hass: HomeAssistant, which: str) -> PythonRSASigner:
-    """The key ha-pipup signs with: its own by default, or the Android TV one.
+async def async_get_signer(hass: HomeAssistant) -> PythonRSASigner:
+    """The key ha-pipup signs with: always its own (.storage/pipup_adbkey).
 
-    The Android TV key is only read, never created: if that integration is not set
-    up there is nothing to reuse, and creating its file would confuse it later.
+    2.2.0: the option to sign with the Android TV integration's key is gone; that key
+    belongs to that integration.
     """
-    if which == ADB_KEY_ANDROIDTV:
-        path = hass.config.path(STORAGE_DIR, ANDROIDTV_KEY)
-        if not await hass.async_add_executor_job(os.path.isfile, path):
-            raise AdbError("no_androidtv_key")
-    else:
-        path = hass.config.path(STORAGE_DIR, OWN_KEY)
+    path = hass.config.path(STORAGE_DIR, OWN_KEY)
     # two TVs on first use must not both generate a key: one would then trust a
     # public key that the other overwrote
     lock = hass.data.setdefault(DOMAIN, {}).setdefault(_KEY_LOCK_KEY, asyncio.Lock())
@@ -512,6 +506,14 @@ class _EofSafeTransport(TcpTransportAsync):
         return data
 
 
+@callback
+def async_clear_own_key_issue(hass: HomeAssistant, host: str) -> None:
+    """The TV took PiPup's own key: drop its "allow the new key" repair (2.2.0)."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.data.get(CONF_HOST) == host:
+            ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_ADB_OWN_KEY}_{entry.entry_id}")
+
+
 class PiPupAdb:
     """One ADB session to a TV; use as `async with`."""
 
@@ -521,7 +523,6 @@ class PiPupAdb:
         self._hass = hass
         self._host = host
         self._port = int(options.get(CONF_ADB_PORT) or DEFAULT_ADB_PORT)
-        self._key = options.get(CONF_ADB_KEY)
         self._foreground_app = bool(options.get(CONF_FOREGROUND_APP))
         self._device: AdbDeviceAsync | None = None
 
@@ -532,7 +533,7 @@ class PiPupAdb:
         answered the prompt". The auth callback tells them apart: it only runs once
         the TV rejected our signature and is showing "Allow debugging?".
         """
-        signer = await async_get_signer(self._hass, self._key)
+        signer = await async_get_signer(self._hass)
         device = AdbDeviceAsync(
             _EofSafeTransport(self._host, self._port),
             default_transport_timeout_s=CONNECT_TIMEOUT,
@@ -562,6 +563,7 @@ class PiPupAdb:
             await device.close()
             raise
         self._device = device
+        async_clear_own_key_issue(self._hass, self._host)
 
     async def __aenter__(self) -> PiPupAdb:
         return self

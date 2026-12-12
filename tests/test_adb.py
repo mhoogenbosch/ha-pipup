@@ -354,8 +354,7 @@ async def test_install_failure_clears_progress(hass: HomeAssistant) -> None:
 
 
 def _section(**values) -> dict:
-    return {"advanced_install": {"install_method": "app", "adb_port": 5555,
-                                 "adb_key": "own", **values}}
+    return {"advanced_install": {"install_method": "app", "adb_port": 5555, **values}}
 
 
 async def test_options_authorize_flow(hass: HomeAssistant) -> None:
@@ -583,28 +582,22 @@ async def test_own_key_private_and_created_once(hass: HomeAssistant, tmp_path) -
     ):
         os.makedirs(tmp_path / ".storage")
         await asyncio.gather(
-            adb_mod.async_get_signer(hass, "own"), adb_mod.async_get_signer(hass, "own")
+            adb_mod.async_get_signer(hass), adb_mod.async_get_signer(hass)
         )
     path = tmp_path / ".storage" / "pipup_adbkey"
     assert keygen.call_count == 1
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
 
-    with pytest.raises(AdbError) as err:
-        with patch.object(hass.config, "config_dir", str(tmp_path)):
-            await adb_mod.async_get_signer(hass, "androidtv")
-    assert err.value.reason == "no_androidtv_key"
-
     # a key without its .pub (found on a real host), or PEM-wrapped garbage
     # (pyasn1 error): a clear error, not a traceback
-    key = tmp_path / ".storage" / "androidtv_adbkey"
-    key.write_bytes(path.read_bytes())
+    (tmp_path / ".storage" / "pipup_adbkey.pub").unlink()
     for content in (None, b"-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----\n"):
         if content is not None:
-            key.write_bytes(content)
-            (tmp_path / ".storage" / "androidtv_adbkey.pub").write_text("x")
+            path.write_bytes(content)
+            (tmp_path / ".storage" / "pipup_adbkey.pub").write_text("x")
         with pytest.raises(AdbError) as err:
             with patch.object(hass.config, "config_dir", str(tmp_path)):
-                await adb_mod.async_get_signer(hass, "androidtv")
+                await adb_mod.async_get_signer(hass)
         assert err.value.reason == "key_unreadable"
 
 
@@ -699,7 +692,7 @@ async def test_options_error_keeps_entered_values(hass: HomeAssistant) -> None:
 
 async def test_section_round_trip_keeps_adb(hass: HomeAssistant) -> None:
     """Saving an unrelated option with the section as stored keeps ADB, untested."""
-    options = {"install_method": "adb", "adb_port": 5555, "adb_key": "androidtv"}
+    options = {"install_method": "adb", "adb_port": 5555}
     entry, patchers = await _setup(hass, dict(STATE), options)
     test = AsyncMock(return_value="adb_cannot_connect")
     try:
@@ -709,12 +702,12 @@ async def test_section_round_trip_keeps_adb(hass: HomeAssistant) -> None:
             result = await hass.config_entries.options.async_init(entry.entry_id)
             result = await hass.config_entries.options.async_configure(
                 result["flow_id"],
-                {"default_duration": 7, **_section(install_method="adb", adb_key="androidtv")},
+                {"default_duration": 7, **_section(install_method="adb")},
             )
         assert result["type"] == "create_entry"
         test.assert_not_awaited()
         assert entry.options["install_method"] == "adb"
-        assert entry.options["adb_key"] == "androidtv"
+        assert "adb_key" not in entry.options
     finally:
         for p in patchers:
             p.stop()
@@ -727,7 +720,7 @@ def test_flow_errors_are_translated() -> None:
 
     from custom_components.pipup.adb import REASONS
 
-    connect_reasons = {"cannot_connect", "not_authorized", "no_androidtv_key", "key_unreadable"}
+    connect_reasons = {"cannot_connect", "not_authorized", "key_unreadable"}
     assert connect_reasons <= set(REASONS)
     root = Path(__file__).parent.parent / "custom_components" / "pipup"
     for path in [root / "strings.json", *sorted((root / "translations").glob("*.json"))]:
