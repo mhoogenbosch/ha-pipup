@@ -241,6 +241,26 @@ once, to grant access (or for installs and waking where you switch that on); it 
 1. Copy `custom_components/pipup` to your `custom_components/`
 2. Restart Home Assistant
 
+## Upgrading to 2.2.0
+
+> [!IMPORTANT]
+> **Breaking: ADB always uses PiPup's own key.** Until 2.1.x the *Advanced install* options had an
+> **ADB key** choice, and a TV could use the Android TV integration's key (`.storage/androidtv_adbkey`).
+> That key belongs to the Android TV integration, and a custom integration should not read another
+> integration's credentials, so the choice is gone: ha-pipup always signs with its own key
+> (`.storage/pipup_adbkey`).
+
+What happens when you update:
+
+- Nothing changes for a TV that already used PiPup's own key (the default), or that does not use ADB.
+- A TV that used the Android TV integration's key is switched to PiPup's own key automatically, and gets
+  a **repair** under *Settings → System → Repairs*: *PiPup &lt;TV&gt;: allow PiPup's own ADB key once*.
+- Go to that TV with its remote and press **Submit** in the repair. Within 30 seconds the TV asks
+  *Allow USB debugging?*: tick **Always allow from this computer** and choose **OK**. The repair is then
+  gone. It also disappears by itself as soon as any ADB action with the new key works.
+- Until a TV allows the new key, only the ADB features fail on it (installing app updates over ADB,
+  automatic updates on Android &lt; 12, keys over ADB, the grants). **Popups keep working.**
+
 ## Configuration
 
 TVs running the fork app ≥ 0.2.5 are **discovered automatically** — they show up under
@@ -1134,7 +1154,6 @@ The integration can do that ADB install itself, in pure Python, so it also works
 |---|---|---|
 | Install method | **App self-update** (as before) / **Auto** (app on Android 12+, ADB below) / **ADB** | App self-update |
 | ADB port | the TV's network-debugging port | 5555 |
-| ADB key | **PiPup's own key** (`.storage/pipup_adbkey`, created on first use) / **the Android TV integration's key** (`.storage/androidtv_adbkey`) | own |
 | What is playing (media session access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [What is playing, seek and click](#what-is-playing-seek-and-click-app--100)) | off |
 | Apps PiPup may press buttons in | comma-separated packages; filled in switches PiPup control on, empty switches it off (app ≥ 1.0.0) | empty |
 | The app in front (usage access) | on / off — granted or withdrawn over ADB when it changes (app ≥ 1.0.0, see [The app in front and a picture of the screen](#the-app-in-front-and-a-picture-of-the-screen-app--100)) | off |
@@ -1144,8 +1163,9 @@ The integration can do that ADB install itself, in pure Python, so it also works
 
 Turn on **network debugging (ADB)** in the TV's developer options first. Choosing Auto or ADB tests the
 connection when you save. With a key the TV does not know yet, the TV shows *Allow debugging from this
-computer?* and the options ask you to tick **Always allow** and press OK. A TV that already trusts the
-Android TV integration needs nothing: pick that integration's key.
+computer?* and the options ask you to tick **Always allow** and press OK. ADB always signs with PiPup's
+own key (`.storage/pipup_adbkey`, made on first use); since 2.2.0 there is no option to use another
+integration's key (see [Upgrading to 2.2.0](#upgrading-to-220)).
 
 After that, **Install** on the update entity installs over ADB: the latest release's APK is downloaded
 (and checked against the release's sha256), pushed to the TV, installed with `pm install -r`, and
@@ -1238,8 +1258,7 @@ Notes:
   separate always-on host (a Pi/PC) with `android-tools-adb` that runs the script, or an ADB add-on. On
   Home Assistant Container/Core, install `android-tools-adb` in that environment. (The maintainer runs
   the script from a separate host, which is also how this fleet is kept updated.)
-- Enable **ADB debugging** on each TV once, and authorise the host's adb key (the same one the
-  [Android TV integration](https://www.home-assistant.io/integrations/androidtv/) uses works well).
+- Enable **ADB debugging** on each TV once, and authorise that host's adb key on the TV.
 - On a **TCL Google TV**, add `--wake` (its vendor guard freezes a background-started service); on other
   devices the install is silent and leaves the screen untouched.
 - `install.sh` re-applies `SYSTEM_ALERT_WINDOW` and `REQUEST_INSTALL_PACKAGES` after the install, so the

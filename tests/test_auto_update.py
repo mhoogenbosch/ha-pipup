@@ -341,7 +341,7 @@ async def test_options_refuse_auto_update_needing_remote(hass: HomeAssistant) ->
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             {"advanced_install": {"install_method": "app", "adb_port": 5555,
-                                  "adb_key": "own", "auto_update": True,
+                                  "auto_update": True,
                                   "quiet_start": "03:00:00", "quiet_end": "05:00:00"}},
         )
         assert result["errors"] == {"advanced_install": "auto_update_needs_adb"}
@@ -528,7 +528,7 @@ async def test_old_app_without_silent_flag(hass: HomeAssistant, freezer) -> None
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             {"advanced_install": {"install_method": "app", "adb_port": 5555,
-                                  "adb_key": "own", "auto_update": True,
+                                  "auto_update": True,
                                   "quiet_start": "03:00:00", "quiet_end": "05:00:00"}},
         )
         assert result["errors"] == {"advanced_install": "auto_update_needs_adb"}

@@ -81,7 +81,6 @@
             "data": {
               "install_method": "Install method",
               "adb_port": "ADB port",
-              "adb_key": "ADB key",
               "auto_update": "Automatic updates",
               "beta_updates": "Beta versions of the app",
               "quiet_start": "Quiet window from",
@@ -95,7 +94,6 @@
             },
             "data_description": {
               "install_method": "App self-update: as before; on Android < 12 the TV asks for a press of OK. Auto: the app's own update on Android 12+ (silent), an ADB install on older versions. ADB: always ADB. Choosing Auto or ADB tests the connection when you save.",
-              "adb_key": "PiPup's own key (.storage/pipup_adbkey), or the Android TV integration's, so a TV that already trusts it shows no new prompt.",
               "auto_update": "Install a new PiPup release by itself inside the quiet window: one TV at a time, never while a popup is on screen, and on a TV that is on the app is never opened. Success only writes a logbook entry; a failure retries the next night, with a repair after 3 failed nights (or at once when something on the TV needs fixing). Needs ADB on Android < 12.",
               "beta_updates": "Also offer and install the app's test releases (prereleases such as 1.0.0-beta.1), for trying a fix before it is released. Only with the install method ADB (or Auto where that means ADB): Home Assistant then downloads the APK itself. With automatic updates on, a TV also gets betas at night. Off: back to releases only; a TV on a beta moves on to the next release.",
               "quiet_start": "Local time. A window may cross midnight; the same start and end time = all day.",
@@ -118,8 +116,7 @@
       "invalid_update_source": "Use github:owner/repo, an http(s) folder URL with releases.json, or off.",
       "adb_cannot_connect": "Cannot reach ADB on the TV. Turn on network debugging (ADB) in the developer options and check the port.",
       "adb_not_authorized": "The TV did not allow debugging from Home Assistant.",
-      "adb_no_androidtv_key": "The Android TV integration's ADB key does not exist. Choose the own key.",
-      "adb_key_unreadable": "The ADB key file (or its .pub) cannot be read. Choose the other key, or remove the damaged file from .storage.",
+      "adb_key_unreadable": "PiPup's ADB key file (.storage/pipup_adbkey, or its .pub) cannot be read. Remove the damaged file from .storage; a new key is made on the next connection.",
       "auto_update_needs_adb": "On this TV the app's own update needs a press on the remote, so automatic updates need the install method Auto or ADB.",
       "beta_needs_adb": "Beta versions need the install method ADB (or Auto where that means ADB) on this TV: the app's own update only knows releases.",
       "invalid_click_packages": "Use package names separated by commas, e.g. com.plexapp.android,com.google.android.youtube.tv.",
@@ -413,12 +410,6 @@
         "app": "App self-update (default)",
         "auto": "Auto: app on Android 12+, ADB below",
         "adb": "ADB install"
-      }
-    },
-    "adb_key": {
-      "options": {
-        "own": "PiPup's own key",
-        "androidtv": "Android TV integration's key"
       }
     },
     "method": {
@@ -811,6 +802,25 @@
           "use_adb": "This TV has no screen for that permission (Fire TV, for instance, answers with a placeholder that does nothing). Grant it over adb instead:\\n\\n`adb shell appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
           "cannot_connect": "The TV did not answer. Try again when it is reachable.",
           "not_loaded": "This PiPup device is not loaded right now."
+        }
+      }
+    },
+    "adb_own_key": {
+      "title": "PiPup {name}: allow PiPup's own ADB key once",
+      "fix_flow": {
+        "step": {
+          "connect": {
+            "title": "Allow PiPup's own ADB key on {name}",
+            "description": "Since ha-pipup 2.2.0 ADB always uses PiPup's own key; the Android TV integration's key is no longer read. {name} ({host}) trusted that key, so it has to allow PiPup's own key once.\n\nGo to the TV with its remote, then press Submit. Within 30 seconds the TV asks \"Allow USB debugging?\": tick **Always allow from this computer** and choose **OK** (or **Allow**).\n\nUntil then only the ADB features stop working (installing app updates, keys over ADB, the grants); popups keep working. The repair also disappears by itself once any ADB action with the new key works."
+          }
+        },
+        "error": {
+          "not_authorized": "The TV did not allow it in time. Press Submit again and answer the prompt on the TV within 30 seconds; if no prompt appears, check that network debugging (ADB) is still on.",
+          "cannot_connect": "Cannot reach ADB on the TV. Is the TV on and is network debugging (ADB) on?",
+          "key_unreadable": "PiPup's ADB key file (.storage/pipup_adbkey) cannot be read; remove it and its .pub, then try again to make a new one."
+        },
+        "abort": {
+          "not_loaded": "This PiPup device no longer exists."
         }
       }
     },

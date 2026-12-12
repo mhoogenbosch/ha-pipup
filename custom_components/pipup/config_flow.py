@@ -43,9 +43,7 @@ from .adb import AdbError, PiPupAdb, adb_ready, effective_method, requires_remot
 from .api import PiPupClient, PiPupError, PiPupUnsupportedError
 from .parent import PARENT_DOMAINS
 from .const import (
-    ADB_KEY_OWN,
-    ADB_KEYS,
-    CONF_ADB_KEY,
+    LEGACY_CONF_ADB_KEY,
     CONF_ADB_PORT,
     CONF_ADVANCED_INSTALL,
     CONF_AUTO_UPDATE,
@@ -129,6 +127,8 @@ class PiPupConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for PiPup."""
 
     VERSION = 1
+    # 1.2 (2.2.0): the adb_key option is gone; see async_migrate_entry
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize discovery state."""
@@ -358,7 +358,6 @@ ADB_AUTHORIZE_AUTH_TIMEOUT = 30.0
 _ADVANCED_INSTALL_DEFAULTS = {
     CONF_INSTALL_METHOD: DEFAULT_INSTALL_METHOD,
     CONF_ADB_PORT: DEFAULT_ADB_PORT,
-    CONF_ADB_KEY: ADB_KEY_OWN,
     CONF_AUTO_UPDATE: False,
 }
 
@@ -377,7 +376,7 @@ _UPDATE_SOURCE_RE = re.compile(
 # an Android package name: at least two segments
 _PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 # ADB errors that are about the connection; anything after it is "the TV said no"
-_CONNECT_ERRORS = {"cannot_connect", "not_authorized", "no_androidtv_key", "key_unreadable"}
+_CONNECT_ERRORS = {"cannot_connect", "not_authorized", "key_unreadable"}
 
 
 def parse_click_packages(value: str) -> tuple[list[str], list[str]]:
@@ -626,7 +625,8 @@ class PiPupOptionsFlow(OptionsFlow):
                 CONF_INSTALL_METHOD, DEFAULT_INSTALL_METHOD
             )
             options[CONF_ADB_PORT] = int(advanced.get(CONF_ADB_PORT, DEFAULT_ADB_PORT))
-            options[CONF_ADB_KEY] = advanced.get(CONF_ADB_KEY, ADB_KEY_OWN)
+            # 2.2.0: the ADB key choice is gone (always PiPup's own key)
+            options.pop(LEGACY_CONF_ADB_KEY, None)
             options[CONF_AUTO_UPDATE] = bool(advanced.get(CONF_AUTO_UPDATE, False))
             options[CONF_BETA_UPDATES] = bool(advanced.get(CONF_BETA_UPDATES, False))
             options[CONF_QUIET_START] = advanced.get(CONF_QUIET_START, DEFAULT_QUIET_START)
@@ -855,16 +855,6 @@ class PiPupOptionsFlow(OptionsFlow):
                                     CONF_ADB_PORT,
                                     default=opts.get(CONF_ADB_PORT, DEFAULT_ADB_PORT),
                                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
-                                vol.Required(
-                                    CONF_ADB_KEY,
-                                    default=opts.get(CONF_ADB_KEY, ADB_KEY_OWN),
-                                ): SelectSelector(
-                                    SelectSelectorConfig(
-                                        options=ADB_KEYS,
-                                        translation_key=CONF_ADB_KEY,
-                                        mode=SelectSelectorMode.DROPDOWN,
-                                    )
-                                ),
                                 vol.Required(
                                     CONF_AUTO_UPDATE,
                                     default=opts.get(CONF_AUTO_UPDATE, False),

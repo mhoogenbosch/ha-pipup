@@ -37,11 +37,12 @@ INSTALL_METHODS: Final = [INSTALL_METHOD_APP, INSTALL_METHOD_AUTO, INSTALL_METHO
 DEFAULT_INSTALL_METHOD: Final = INSTALL_METHOD_APP
 CONF_ADB_PORT: Final = "adb_port"
 DEFAULT_ADB_PORT: Final = 5555
-# which key signs the ADB connection: our own, or the Android TV integration's
-CONF_ADB_KEY: Final = "adb_key"
-ADB_KEY_OWN: Final = "own"
-ADB_KEY_ANDROIDTV: Final = "androidtv"
-ADB_KEYS: Final = [ADB_KEY_OWN, ADB_KEY_ANDROIDTV]
+# 2.2.0: ADB always signs with PiPup's own key (.storage/pipup_adbkey). Until 2.1.x an
+# option could pick the Android TV integration's key instead; another integration's key
+# is not ours to read (HACS review). The migration to config entry 1.2 drops the option
+# and raises ISSUE_ADB_OWN_KEY for every TV that used it.
+LEGACY_CONF_ADB_KEY: Final = "adb_key"
+LEGACY_ADB_KEY_ANDROIDTV: Final = "androidtv"
 # Automatic updates (1.30.0): a new release is installed by itself inside a quiet
 # window, one TV at a time; a failure retries the next night.
 CONF_AUTO_UPDATE: Final = "auto_update"
@@ -279,6 +280,8 @@ POWER_SETTLE_DELAY: Final = 5
 
 # repair issue raised when the overlay app-op is missing (popups stay invisible)
 ISSUE_NO_OVERLAY: Final = "no_overlay_permission"
+# 2.2.0: a TV that trusted the Android TV integration's key has to allow PiPup's own once
+ISSUE_ADB_OWN_KEY: Final = "adb_own_key"
 # Same problem, different text: an issue may carry either a description (nothing to
 # press) or a fix flow, never both - and whether the TV can show the screen decides
 # which of the two the user gets.

@@ -15,6 +15,7 @@ from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
     entity_registry as er,
+    issue_registry as ir,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
@@ -32,6 +33,9 @@ from .const import (  # noqa: F401
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_UPDATE_SOURCE,
     DOMAIN,
+    ISSUE_ADB_OWN_KEY,
+    LEGACY_ADB_KEY_ANDROIDTV,
+    LEGACY_CONF_ADB_KEY,
 )
 from .coordinator import PiPupCoordinator, popup_ids
 from .overlay import OverlayManager, overlay_store, overlay_subentries
@@ -65,6 +69,46 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register domain-wide actions."""
     await async_setup_services(hass)
     return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Bring an older config entry up to date.
+
+    1.2 (2.2.0): the `adb_key` option is gone and ADB always signs with PiPup's own
+    key. Another integration's key material is not ours to read (HACS review), so a TV
+    that trusted the Android TV integration's key has to allow PiPup's own key once:
+    that TV gets a repair that puts the "Allow debugging?" prompt on its screen.
+    """
+    if entry.version > 1:
+        return False  # a newer major version than this code knows
+    if entry.minor_version < 2:
+        options = dict(entry.options)
+        used_androidtv = options.pop(LEGACY_CONF_ADB_KEY, None) == LEGACY_ADB_KEY_ANDROIDTV
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+        if used_androidtv:
+            async_create_own_key_issue(hass, entry)
+        _LOGGER.debug(
+            "PiPup %s: migrated to 1.2 (adb_key option removed%s)",
+            entry.title, ", repair raised" if used_androidtv else "",
+        )
+    return True
+
+
+@callback
+def async_create_own_key_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ask for PiPup's own ADB key to be allowed on this TV (2.2.0)."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        f"{ISSUE_ADB_OWN_KEY}_{entry.entry_id}",
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_ADB_OWN_KEY,
+        translation_placeholders={"name": entry.title, "host": entry.data.get(CONF_HOST, "")},
+        data={"entry_id": entry.entry_id},
+        learn_more_url="https://github.com/mhoogenbosch/ha-pipup#upgrading-to-220",
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PiPupConfigEntry) -> bool:
