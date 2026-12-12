@@ -125,10 +125,16 @@ once, to grant access (or for installs and waking where you switch that on); it 
     (app ≥ 0.18.0, default on, also a per-device default), because on several Android builds the
     screensaver layer covers app overlays and Android 12+ lets it hide them. Set `false` to keep the
     screensaver running (the popup may then stay invisible on such TVs)
-  - `buttons` → up to 3 remote-operable buttons on the popup (app ≥ 0.3.0): **OK** activates,
+  - `buttons` → up to 6 remote-operable buttons on the popup (app ≥ 0.3.0): **OK** activates,
     **BACK** dismisses. A press fires the **`pipup_button` event** (with `popup_id`, `button`,
     `label`, `device_id`) via an automatically registered local-only webhook — no configuration
-    needed; see the doorbell example below
+    needed; see the doorbell example below. More than 3 buttons go on several rows (app ≥ 1.2.0;
+    an older app puts them all on one row)
+  - `buttons_keep_open` → a press fires its event and the popup, with its live feed, stays on screen
+    (app ≥ 1.2.0), so one camera popup can switch the garden lights and open the garage door while
+    you keep watching. A button's own `keep_open` wins: `{id: close, label: "✕", keep_open: false}`
+    still closes a keep-open popup. BACK and `duration` close it as before; an older app closes the
+    popup on every press
   - `show_progress` → animated countdown bar for finite durations (app ≥ 0.3.0)
   - `clock` → a running time for `{clock}` in `title`/`message` (app ≥ 1.1.0): `seconds` (the time
     now), `running` (`true` counts on, `false` stops it at once) and optionally `max_ahead` (0–60,

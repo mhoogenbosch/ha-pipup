@@ -55,6 +55,7 @@ from .const import (
     PUSH_HEARTBEAT_INTERVAL,
     UPDATE_POLL_INTERVAL,
 )
+from .services import async_revoke_button_tokens
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -337,6 +338,11 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._sync_sw_version(data)
         self.last_event = extra
         self.async_set_updated_data(data)
+        if extra["event"] == "popup_removed":
+            # 2.2.0 (PiPup #106): a keep-open popup's button token ends with the popup
+            async_revoke_button_tokens(
+                hass, extra["removedId"], data.get("id") or self.config_entry.unique_id
+            )
         from . import _async_get_own_device  # local: __init__ imports this module
 
         entry = self.config_entry

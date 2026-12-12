@@ -234,6 +234,11 @@ ATTR_LIVE_BADGE_POSITION: Final = "live_badge_position"
 LIVE_BADGE_POSITIONS: Final = ["top_left", "top_right", "bottom_left", "bottom_right"]
 ATTR_MEDIA_FULL_BLEED: Final = "media_full_bleed"
 ATTR_BUTTONS_INLINE: Final = "buttons_inline"
+# 2.2.0 (PiPup #106, app >= 1.2.0): a press leaves the popup open; a button's own keep_open wins
+ATTR_BUTTONS_KEEP_OPEN: Final = "buttons_keep_open"
+ATTR_BUTTON_KEEP_OPEN: Final = "keep_open"
+# 2.2.0 (PiPup #106): up to six buttons; the app puts more than three on several rows
+MAX_BUTTONS: Final = 6
 ATTR_ANIMATION: Final = "animation"
 # app >= 0.27.0: line up with other popups at the same position (#64)
 ATTR_STACK: Final = "stack"
@@ -253,10 +258,15 @@ EVENT_PUSH: Final = "pipup_event"
 # webhook that receives popup-button presses from the app; fires EVENT_BUTTON
 WEBHOOK_ID: Final = "pipup_buttons"
 EVENT_BUTTON: Final = "pipup_button"
-# hass.data key holding the single-use button-callback tokens
+# hass.data key holding the button-callback tokens (single use, unless a button keeps the popup open)
 DATA_BUTTON_TOKENS: Final = "button_tokens"
 # how long a button-callback token stays valid after the popup is shown
 BUTTON_TOKEN_TTL: Final = timedelta(minutes=15)
+# 2.2.0 (#106): a keep-open popup takes several presses for as long as it is shown; its token lives
+# for the popup's duration plus this margin (an indefinite one: KEEP_OPEN_TOKEN_MAX) and ends
+# earlier when the app reports the popup gone or a new popup with the same id replaces it
+KEEP_OPEN_TOKEN_MARGIN: Final = timedelta(minutes=1)
+KEEP_OPEN_TOKEN_MAX: Final = timedelta(hours=24)
 
 # screen on/off (app >= 0.7.0): /state publishes what the device can actually do
 POWER_STATE_ON: Final = "on"

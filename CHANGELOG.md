@@ -9,6 +9,20 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 
+## [v2.2.0b1] — 2026-12-12 (test release: buttons that keep the popup open, up to six buttons)
+A **prerelease**. Goes with app 1.2.0-beta.1. Asked for by @adamkosmider (PiPup #106).
+### Added
+- **`buttons_keep_open`** *(app ≥ 1.2.0)*: a button press fires `pipup_button` and the popup, with its
+  live feed, stays on screen, so one camera popup can switch the garden lights and open the garage door
+  while you keep watching. A button's own `keep_open` wins, so a "Close" button with `keep_open: false`
+  still closes it. BACK and `duration` close it as before. An older app closes the popup on a press.
+- **Up to six buttons** (was three). The app puts more than three on several rows *(app ≥ 1.2.0)*.
+### Changed
+- **The button token of a keep-open popup takes several presses.** A press of a keep-open button leaves
+  it valid; any other press uses it up, as before. It lives as long as the popup (its `duration` plus a
+  minute, at least 15 minutes, at most 24 hours for an indefinite popup) and ends when the app reports
+  the popup gone or when a popup with the same id on the same TV replaces it.
+
 ## [v2.1.0] — 2026-12-10 (the remote's other buttons, Watch Next, popup width, a clock that ticks; with app 1.1.0)
 The stable release of everything tested in 2.1.0b1 to 2.1.0b7 (below). Goes with app 1.1.0, which ha-pipup
 offers as an update on each TV. Most of it was asked for by @Ltek (PiPup #95), with reports from @vMoff
@@ -817,6 +831,9 @@ Companion to [app v0.7.0](https://github.com/mhoogenbosch/PiPup/releases/tag/v0.
 - First releases: sensors, button, select and update entity, name suffix, own brand images, `muted`
   (on by default), per-TV defaults for every field, and MJPEG camera mode as the safe default.
 
+[v2.2.0b1]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.2.0b1
+[v2.1.0]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0
+[v2.1.0b7]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b7
 [v2.1.0b6]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b6
 [v2.1.0b5]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b5
 [v2.1.0b4]: https://github.com/mhoogenbosch/ha-pipup/releases/tag/v2.1.0b4

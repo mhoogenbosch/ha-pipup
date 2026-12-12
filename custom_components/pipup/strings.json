@@ -526,6 +526,10 @@
           "name": "Inline buttons",
           "description": "Put the buttons at the end of the title/message row instead of on their own row below it, e.g. a single compact ✕. Older apps ignore it."
         },
+        "buttons_keep_open": {
+          "name": "Buttons keep the popup open",
+          "description": "A button press fires its event and leaves the popup (and its live feed) on screen; BACK and the duration still close it. A button's own keep_open wins, e.g. a Close button with keep_open: false. App 1.2.0 or newer; older apps close the popup on a press."
+        },
         "tts": {
           "name": "Speak text",
           "description": "Text spoken aloud on the TV when the popup appears (app 0.2.5 or newer)."
@@ -560,7 +564,7 @@
         },
         "buttons": {
           "name": "Buttons",
-          "description": "Up to 3 buttons operated with the TV remote (OK selects, BACK dismisses). A list of objects with an id and a label; a press fires the pipup_button event in Home Assistant and closes the popup. App 0.3.0 or newer."
+          "description": "Up to 6 buttons operated with the TV remote (OK selects, BACK dismisses); more than 3 go on several rows. A list of objects with an id and a label, and optionally keep_open: true/false (app 1.2.0 or newer); a press fires the pipup_button event in Home Assistant and closes the popup, unless it keeps the popup open. App 0.3.0 or newer."
         },
         "icon": {
           "name": "Icon",

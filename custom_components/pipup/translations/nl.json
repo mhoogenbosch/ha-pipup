@@ -526,6 +526,10 @@
           "name": "Knoppen in de regel",
           "description": "Zet de knoppen aan het eind van de titel-/berichtregel in plaats van op een eigen regel eronder, bijvoorbeeld één compacte ✕. Oudere apps negeren dit."
         },
+        "buttons_keep_open": {
+          "name": "Knoppen houden de popup open",
+          "description": "Een druk op een knop vuurt zijn event en laat de popup (met het livebeeld) staan; BACK en de duur sluiten hem nog wel. De eigen keep_open van een knop wint, bijvoorbeeld een Sluiten-knop met keep_open: false. App 1.2.0 of nieuwer; oudere apps sluiten de popup bij een druk."
+        },
         "tts": {
           "name": "Tekst uitspreken",
           "description": "Tekst die op de TV wordt uitgesproken wanneer de popup verschijnt (app 0.2.5 of nieuwer)."
@@ -560,7 +564,7 @@
         },
         "buttons": {
           "name": "Knoppen",
-          "description": "Maximaal 3 knoppen, te bedienen met de afstandsbediening (OK kiest, BACK sluit). Een lijst van objecten met een id en een label; een druk vuurt het pipup_button-event in Home Assistant en sluit de popup. App 0.3.0 of nieuwer."
+          "description": "Maximaal 6 knoppen, te bedienen met de afstandsbediening (OK kiest, BACK sluit); meer dan 3 komen op meerdere rijen. Een lijst van objecten met een id en een label, en eventueel keep_open: true/false (app 1.2.0 of nieuwer); een druk vuurt het pipup_button-event in Home Assistant en sluit de popup, tenzij de knop de popup open houdt. App 0.3.0 of nieuwer."
         },
         "icon": {
           "name": "Icoon",
