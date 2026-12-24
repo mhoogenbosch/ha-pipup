@@ -1047,6 +1047,16 @@ TV that is just showing its home screen does nothing — which is fine here. If 
 missed (Home Assistant restarting at 21:00), add a `homeassistant: start` trigger with a time
 condition between 21:00 and 21:15.
 
+## Built on ha-pipup
+
+Projects by others that use ha-pipup's public actions and events:
+
+- [Easy Alerts TV](https://github.com/Ltek/easy-alerts-tv) by @Ltek: shows the alerts of his
+  [Easy Alerts & Popups](https://github.com/Ltek/easy-alert-popups) as popups on your TVs, with
+  **Acknowledge** and **Snooze** on the remote, and closes them when the alert clears anywhere.
+
+Built something on ha-pipup? Open an issue and it can go on this list.
+
 ## Device notes: TCL Google TV needs a keep-alive automation
 
 On TCL Google TV sets, PiPup does not stay up by itself. TCL runs a vendor guard
