@@ -103,6 +103,9 @@
       "overlay_bring_to_front": {
         "default": "mdi:arrange-bring-to-front"
       },
+      "overlay_touch": {
+        "default": "mdi:gesture-tap"
+      },
       "auto_update": {
         "default": "mdi:update"
       }

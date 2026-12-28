@@ -143,6 +143,7 @@ ATTR_GRID_FULLSCREEN: Final = "grid_fullscreen"
 ATTR_GRID_LABELS: Final = "grid_labels"
 # app >= 0.29.1: the popup window covers the whole display, system bars included
 ATTR_FULLSCREEN: Final = "fullscreen"
+ATTR_TOUCH: Final = "touch"
 GRID_MAX_TILES: Final = 9
 # TV control (app >= 0.29.0)
 ATTR_PACKAGE: Final = "package"
@@ -362,6 +363,7 @@ OVERLAY_DEFAULTS: Final = {
     "muted": True,
     "transparent": False,
     "bring_to_front": False,
+    "touch": True,
 }
 # a settings change while the overlay is up redraws it after this many seconds, so a
 # dragged slider sends one popup, not one per step

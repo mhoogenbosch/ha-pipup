@@ -275,6 +275,9 @@ class OverlayManager:
         }
         if s["transparent"]:
             payload["media"]["web"]["transparent"] = True
+        # sent only when off: left out, the app does what it always did
+        if not s["touch"]:
+            payload["touch"] = False
         if s["bring_to_front"]:
             payload["bringToFront"] = True
         if s["title"]:

@@ -9,6 +9,9 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 
 ## [Unreleased]
 ### Added
+- **`touch` on `pipup.show`** and a **Takes touches** switch on every overlay *(an app with `touch`)*: `false` or
+  off lets touches through to the app behind the popup, for tablets and panels; on Android 12+ the popup is then
+  slightly see-through. Left as they are, nothing changes.
 - **Lost permissions set back over ADB**: option in Advanced install (off by default). When the app reports a lost
   permission (overlay, install, TCL auto-start, or the accessibility service that was on), after a reinstall or a
   switch to a Google TV kids profile (PiPup #126), it is set back over ADB, at most once per 10 minutes and never

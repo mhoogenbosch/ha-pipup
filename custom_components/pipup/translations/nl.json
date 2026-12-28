@@ -257,6 +257,9 @@
       "overlay_bring_to_front": {
         "name": "Bovenop hertekenen"
       },
+      "overlay_touch": {
+        "name": "Neemt aanrakingen aan"
+      },
       "overlay_muted": {
         "name": "Gedempt"
       },
@@ -674,6 +677,10 @@
         "fullscreen": {
           "name": "Schermvullend",
           "description": "Bedek het hele scherm, inclusief status- en navigatiebalk, met de popup gecentreerd (app 0.29.1 of nieuwer). Van belang op apparaten met systeembalken (tablets, intercompanelen); op een tv ziet het er hetzelfde uit. Voor een pagina zonder rand: padding 0 en randbreedte 0."
+        },
+        "touch": {
+          "name": "Neemt aanrakingen aan",
+          "description": "Voor tablets en panelen. Uit: aanrakingen gaan naar de app achter de popup. Leeg: de popup neemt ze aan (Android 8+). Op Android 12+ is een popup die ze doorlaat licht doorschijnend. Een popup met knoppen neemt aanrakingen altijd aan. Vereist een app die dit veld kent; een oudere negeert het."
         }
       }
     },
