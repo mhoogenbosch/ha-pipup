@@ -271,37 +271,37 @@ async def test_usage_access_is_an_appop(hass: HomeAssistant) -> None:
 async def test_a_token_switches_the_control_service_on(hass: HomeAssistant) -> None:
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data="on"',
-        "settings get secure enabled_accessibility_services": ACCESS,
+        "settings get --user 0 secure enabled_accessibility_services": ACCESS,
     })
     adb = await _adb_session(hass, device)
     await adb.set_screen_token(TOKEN)
     assert device.calls[0] == _screen_broadcast(TOKEN)
-    assert f"settings put secure enabled_accessibility_services {ACCESS}:{CONTROL}" in device.calls
+    assert f"settings put --user 0 secure enabled_accessibility_services {ACCESS}:{CONTROL}" in device.calls
 
     # already on (for clicks): off and on, for the capability an older app did not have
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data="on"',
-        "settings get secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
+        "settings get --user 0 secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
     })
     adb = await _adb_session(hass, device)
     await adb.set_screen_token(TOKEN, keep_service=True)
-    puts = [c for c in device.calls if c.startswith("settings put secure enabled_accessibility")]
+    puts = [c for c in device.calls if c.startswith("settings put --user 0 secure enabled_accessibility")]
     assert puts == [
-        f"settings put secure enabled_accessibility_services {ACCESS}",
-        f"settings put secure enabled_accessibility_services {ACCESS}:{CONTROL}",
+        f"settings put --user 0 secure enabled_accessibility_services {ACCESS}",
+        f"settings put --user 0 secure enabled_accessibility_services {ACCESS}:{CONTROL}",
     ]
 
 
 async def test_no_token_switches_it_off_unless_clicks_need_it(hass: HomeAssistant) -> None:
     outputs = {
         "am broadcast": 'Broadcast completed: result=1, data="off"',
-        "settings get secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
+        "settings get --user 0 secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
     }
     device = _fake_device(outputs)
     adb = await _adb_session(hass, device)
     await adb.set_screen_token("")
     assert device.calls[0] == _screen_broadcast("")
-    assert f"settings put secure enabled_accessibility_services {ACCESS}" in device.calls
+    assert f"settings put --user 0 secure enabled_accessibility_services {ACCESS}" in device.calls
 
     device = _fake_device(outputs)
     adb = await _adb_session(hass, device)
@@ -331,7 +331,7 @@ async def test_emptying_the_click_list_keeps_the_service_for_the_screenshot(
 ) -> None:
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data=""',
-        "settings get secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
+        "settings get --user 0 secure enabled_accessibility_services": f"{CONTROL}:{ACCESS}",
     })
     adb = await _adb_session(hass, device)
     await adb.set_click_packages([], keep_service=True)

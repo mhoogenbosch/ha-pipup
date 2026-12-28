@@ -41,6 +41,7 @@ from .parent import PARENT_DOMAINS
 from .const import (
     LEGACY_CONF_ADB_KEY,
     CONF_ADB_PORT,
+    CONF_ADB_REGRANT,
     CONF_ADVANCED_INSTALL,
     CONF_AUTO_UPDATE,
     CONF_BETA_UPDATES,
@@ -355,6 +356,7 @@ _ADVANCED_INSTALL_DEFAULTS = {
     CONF_INSTALL_METHOD: DEFAULT_INSTALL_METHOD,
     CONF_ADB_PORT: DEFAULT_ADB_PORT,
     CONF_AUTO_UPDATE: False,
+    CONF_ADB_REGRANT: False,
 }
 
 # the grants only ADB can give, with what a TV has before this form touched them
@@ -405,8 +407,10 @@ class PiPupOptionsFlow(OptionsFlow):
         return (coordinator.data if coordinator else None) or {}
 
     def _needs_adb(self, options: dict[str, Any]) -> bool:
-        """Whether these options make the Install button use ADB on this TV."""
-        return effective_method(options, self._device_data()) == INSTALL_METHOD_ADB
+        """Whether these options use ADB on this TV: Install button or regrant."""
+        return bool(options.get(CONF_ADB_REGRANT)) or (
+            effective_method(options, self._device_data()) == INSTALL_METHOD_ADB
+        )
 
     def _auto_update_needs_adb(self, options: dict[str, Any]) -> bool:
         """Automatic updates with the app's own update on a TV that needs the remote."""
@@ -625,6 +629,7 @@ class PiPupOptionsFlow(OptionsFlow):
             options.pop(LEGACY_CONF_ADB_KEY, None)
             options[CONF_AUTO_UPDATE] = bool(advanced.get(CONF_AUTO_UPDATE, False))
             options[CONF_BETA_UPDATES] = bool(advanced.get(CONF_BETA_UPDATES, False))
+            options[CONF_ADB_REGRANT] = bool(advanced.get(CONF_ADB_REGRANT, False))
             options[CONF_QUIET_START] = advanced.get(CONF_QUIET_START, DEFAULT_QUIET_START)
             options[CONF_QUIET_END] = advanced.get(CONF_QUIET_END, DEFAULT_QUIET_END)
             # app >= 0.32.0 (PiPup #83): grants only ADB can give
@@ -656,7 +661,10 @@ class PiPupOptionsFlow(OptionsFlow):
             elif self._auto_update_needs_adb(options):
                 # the update would wait for a press on the remote, at night
                 errors[CONF_ADVANCED_INSTALL] = "auto_update_needs_adb"
-            elif options[CONF_BETA_UPDATES] and not self._needs_adb(options):
+            elif (
+                options[CONF_BETA_UPDATES]
+                and effective_method(options, self._device_data()) != INSTALL_METHOD_ADB
+            ):
                 # the app's own update only knows releases; betas need HA's ADB install
                 errors[CONF_ADVANCED_INSTALL] = "beta_needs_adb"
             elif options[CONF_SLEEP_OVER_ADB] and not adb_ready(options, self._device_data()):
@@ -851,6 +859,10 @@ class PiPupOptionsFlow(OptionsFlow):
                                     CONF_ADB_PORT,
                                     default=opts.get(CONF_ADB_PORT, DEFAULT_ADB_PORT),
                                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+                                vol.Required(
+                                    CONF_ADB_REGRANT,
+                                    default=opts.get(CONF_ADB_REGRANT, False),
+                                ): bool,
                                 vol.Required(
                                     CONF_AUTO_UPDATE,
                                     default=opts.get(CONF_AUTO_UPDATE, False),
