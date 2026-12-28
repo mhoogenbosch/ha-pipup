@@ -81,6 +81,7 @@
             "data": {
               "install_method": "Installatiemethode",
               "adb_port": "ADB-poort",
+              "adb_regrant": "Verloren rechten via ADB terugzetten",
               "auto_update": "Automatische updates",
               "beta_updates": "Bèta-versies van de app",
               "quiet_start": "Rustig venster vanaf",
@@ -102,7 +103,8 @@
               "foreground_app": "Laat PiPup melden welke app op het scherm staat, ook als er niets speelt (de launcher, een menu): de bron van de mediaspeler, en zijn app als er geen mediasessie actief is. Wordt bij opslaan via ADB gegeven. PiPup leest alleen pakketnamen en tijden, niets van wat er op het scherm staat. App 1.0.0 of nieuwer.",
               "watch_next": "Laat PiPup lezen wat een app op de rij Verder kijken / Hierna van de launcher zette, zodat de mediaspeler een titel, aflevering en poster toont voor een app zonder mediasessie (Plex). Vereist ook De app op het scherm. Wordt bij opslaan via ADB gegeven. App 1.1.0 of nieuwer.",
               "screenshot": "Voegt een camera toe met wat er op het tv-scherm staat, en toont het scherm als afbeelding van de mediaspeler zolang er niets met artwork speelt. Opslaan maakt een token, stuurt dat via ADB naar de app en zet de bedieningsdienst van PiPup aan (die de afbeelding maakt). De app antwoordt alleen op een verzoek met dat token, één afbeelding per verzoek; beveiligde video (Netflix en dergelijke) komt er zwart uit. Android 11 of nieuwer, app 1.0.0 of nieuwer. Uit: wist het token op de tv.",
-              "sleep_over_adb": "Uitzetten (de mediaspeler en de schermschakelaar) stuurt KEYCODE_SLEEP via ADB, zoals de aan/uit-knop van de afstandsbediening, in plaats van de eigen route van de app (apparaatbeheer). Op sommige tv's (TCL) is de route van de app een diepe slaap waar alleen de echte afstandsbediening hem uit wekt. Vereist ADB op deze tv (installatiemethode ADB, of een van de ADB-schakelaars hierboven)."
+              "sleep_over_adb": "Uitzetten (de mediaspeler en de schermschakelaar) stuurt KEYCODE_SLEEP via ADB, zoals de aan/uit-knop van de afstandsbediening, in plaats van de eigen route van de app (apparaatbeheer). Op sommige tv's (TCL) is de route van de app een diepe slaap waar alleen de echte afstandsbediening hem uit wekt. Vereist ADB op deze tv (installatiemethode ADB, of een van de ADB-schakelaars hierboven).",
+              "adb_regrant": "Als de app meldt dat een recht ontbreekt (elke herinstallatie zet ze terug), zet het via ADB terug: overlay, installeren, TCL auto-start, en de toegankelijkheidsdienst als die aan stond. Hooguit eens per 10 minuten. Test de verbinding bij opslaan."
             }
           }
         }
@@ -792,6 +794,10 @@
     "other_app_variant": {
       "title": "Op {name} draait een andere versie van PiPup",
       "description": "De PiPup-app op {name} ({host}) komt van een andere maker. Hij antwoordt in hetzelfde formaat, dus een deel van deze integratie werkt misschien, maar het is er niet mee getest en PiPup kan hem niet bijwerken. Daarom worden er voor deze tv geen updates aangeboden.\n\nVind je dat prima? Kies dan *Negeren*. Overstappen kan ook: verwijder die app op de tv (Instellingen → Apps) en installeer de juiste: zie *Meer informatie*.\n\nDeze melding verdwijnt vanzelf zodra de juiste app antwoordt."
+    },
+    "regrant_stopped": {
+      "title": "PiPup {name} raakt steeds zijn rechten kwijt",
+      "description": "Home Assistant heeft verdwenen rechten van PiPup op {name} {times} keer achter elkaar via ADB teruggezet, maar binnen een uur waren ze weer weg of nog steeds niet terug. Iets op de tv haalt ze weg of weigert ze, dus Home Assistant is ermee gestopt.\n\nBekende oorzaak: op een TCL een paar keer kort na elkaar wisselen naar een kinderprofiel van Google TV. Een opschoon- of batterij-app op de tv kan het ook doen.\n\nHet begint opnieuw zodra de rechten terug zijn, of als je het terugzetten van rechten via ADB in de opties uit en weer aan zet. Deze melding verdwijnt dan vanzelf."
     },
     "no_overlay_permission": {
       "title": "PiPup {name} mist de overlay-permissie",

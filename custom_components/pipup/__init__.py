@@ -31,10 +31,11 @@ from .const import (  # noqa: F401
     DOMAIN,
     ISSUE_ADB_OWN_KEY,
     ISSUE_OTHER_APP,
+    ISSUE_REGRANT_STOPPED,
     LEGACY_ADB_KEY_ANDROIDTV,
     LEGACY_CONF_ADB_KEY,
 )
-from .coordinator import PiPupCoordinator, popup_ids
+from .coordinator import PiPupCoordinator, popup_ids, regrant_options
 from .overlay import OverlayManager, overlay_store, overlay_subentries
 from .parent import async_link_parent, async_track_parent
 from .services import async_setup_services
@@ -291,6 +292,10 @@ async def _async_update_listener(hass: HomeAssistant, entry: PiPupConfigEntry) -
         # a removed overlay's popup would otherwise stay on the TV
         await _async_cancel_overlay_popups(coordinator.client, removed, coordinator.data)
         return
+    regrant = regrant_options(entry.options)
+    if regrant != coordinator.applied_regrant:
+        coordinator.applied_regrant = regrant
+        coordinator.reset_regrant()
     pages = entry.options.get(CONF_OVERLAY_PAGES)
     if pages != coordinator.applied_pages:
         coordinator.applied_pages = pages
@@ -349,6 +354,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: PiPupConfigEntry) -> No
     """
     hass.data.get(DOMAIN, {}).get("other_app_seen", {}).pop(entry.entry_id, None)
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_OTHER_APP}_{entry.entry_id}")
+    ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_REGRANT_STOPPED}_{entry.entry_id}")
     try:
         await overlay_store(hass, entry.entry_id).async_remove()
     except Exception:  # noqa: BLE001 - removal must never fail

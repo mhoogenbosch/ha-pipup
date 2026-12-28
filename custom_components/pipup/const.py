@@ -33,6 +33,9 @@ INSTALL_METHODS: Final = [INSTALL_METHOD_APP, INSTALL_METHOD_AUTO, INSTALL_METHO
 DEFAULT_INSTALL_METHOD: Final = INSTALL_METHOD_APP
 CONF_ADB_PORT: Final = "adb_port"
 DEFAULT_ADB_PORT: Final = 5555
+# Grant self-heal: re-apply the app-ops a reinstall resets (overlay, install, TCL auto-start,
+# accessibility) over ADB as soon as the app reports one missing. Off by default.
+CONF_ADB_REGRANT: Final = "adb_regrant"
 # 2.2.0: ADB always signs with PiPup's own key (.storage/pipup_adbkey). Until 2.1.x an
 # option could pick the Android TV integration's key instead; another integration's key
 # is not ours to read (HACS review). The migration to config entry 1.2 drops the option
@@ -282,6 +285,8 @@ ISSUE_ADB_OWN_KEY: Final = "adb_own_key"
 ISSUE_OTHER_APP: Final = "other_app"
 # the same answer this many times in a row before the repair shows
 OTHER_APP_CONFIRMATIONS: Final = 2
+# 2.3.0: the grants set back over ADB keep disappearing, so the integration stopped
+ISSUE_REGRANT_STOPPED: Final = "regrant_stopped"
 # Same problem, different text: an issue may carry either a description (nothing to
 # press) or a fix flow, never both - and whether the TV can show the screen decides
 # which of the two the user gets.

@@ -46,6 +46,7 @@ from homeassistant.helpers.storage import STORAGE_DIR
 from .const import (
     DOMAIN,
     CONF_ADB_PORT,
+    CONF_ADB_REGRANT,
     CONF_AUTO_UPDATE,
     CONF_CLICK_PACKAGES,
     CONF_FOREGROUND_APP,
@@ -236,7 +237,7 @@ def adb_ready(options: dict[str, Any], data: dict[str, Any]) -> bool:
     Only then may a service call open ADB by itself (pressing OK, waking the screen):
     a TV that does not know our key would show "Allow debugging?" to whoever is
     watching. Tested = the install uses ADB, or media access / the click list were
-    applied over ADB.
+    applied over ADB, or the grant self-heal is on (saving it tests ADB).
     """
     return (
         effective_method(options, data) == INSTALL_METHOD_ADB
@@ -245,6 +246,7 @@ def adb_ready(options: dict[str, Any], data: dict[str, Any]) -> bool:
         or bool(options.get(CONF_FOREGROUND_APP))
         or bool(options.get(CONF_WATCH_NEXT))
         or bool(options.get(CONF_SCREENSHOT))
+        or bool(options.get(CONF_ADB_REGRANT))
     )
 
 
@@ -603,9 +605,9 @@ class PiPupAdb:
         # read before the install: which of PiPup's accessibility services and the
         # media listener the user had on (a reinstall may switch them off)
         accessibility = await self.shell(
-            "settings get secure enabled_accessibility_services"
+            "settings get --user 0 secure enabled_accessibility_services"
         )
-        listeners = await self.shell("settings get secure enabled_notification_listeners")
+        listeners = await self.shell("settings get --user 0 secure enabled_notification_listeners")
         try:
             try:
                 await self._device.push(
@@ -626,10 +628,27 @@ class PiPupAdb:
             raise AdbError("signature_mismatch", out)
         if "Success" not in out:
             raise AdbError("install_failed", out)
+        await self.regrant(was_on=accessibility, listeners=listeners, after_install=True)
 
-        # the app-ops a reinstall resets and the app cannot set itself
+    async def regrant(
+        self,
+        accessibility: bool = False,
+        *,
+        was_on: str = "",
+        listeners: str = "",
+        after_install: bool = False,
+    ) -> None:
+        """The app-ops a reinstall resets and the app cannot set itself.
+
+        `accessibility` (grant self-heal): also put the app's screen-off accessibility
+        service back in the enabled list (only when the user had it on; the list keeps the
+        other services). `was_on` / `listeners`: the accessibility and notification
+        listener settings read before an install; every PiPup component on in them is put
+        back. `after_install`: restart a control service that survived the install.
+        """
         # --user 0: without it appops takes the profile on screen, and a grant given while a
-        # Google TV kids profile is in front would not reach PiPup (PiPup #126)
+        # Google TV kids profile is in front would not reach PiPup (PiPup #126). The same
+        # goes for every `settings` call in this file.
         await self.shell(f"appops set --user 0 {PACKAGE} SYSTEM_ALERT_WINDOW allow")
         await self.shell(f"appops set --user 0 {PACKAGE} REQUEST_INSTALL_PACKAGES allow")
         # TCL only; elsewhere "Unknown operation string", which is fine
@@ -637,20 +656,32 @@ class PiPupAdb:
         if self._foreground_app:
             # usage access (app >= 0.33.0), in case this Android resets it with the others
             await self.set_usage_access(True)
-        was_on = [c for c in ACCESSIBILITY_COMPONENTS if has_component(accessibility, c)]
-        if was_on:
-            current = await self.shell("settings get secure enabled_accessibility_services")
-            missing = [c for c in was_on if not has_component(current, c)]
-            if missing:
-                merged = ":".join(component_list(current) + missing)
-                await self.shell(f"settings put secure enabled_accessibility_services {merged}")
-                await self.shell("settings put secure accessibility_enabled 1")
-            if CONTROL_COMPONENT in was_on and CONTROL_COMPONENT not in missing:
-                # survived the update: Android keeps binding it with the old version's
-                # capabilities (app 0.32.0-beta.2 added tapping), so switch it off and on
-                await self._restart_control_service()
+        on_before = [c for c in ACCESSIBILITY_COMPONENTS if has_component(was_on, c)]
+        if accessibility and ACCESSIBILITY_COMPONENT not in on_before:
+            on_before.append(ACCESSIBILITY_COMPONENT)
+        first_missing: list[str] | None = None
+        # Right after an install the first `settings put` may not stick (seen on a
+        # TCL): read back and write once more.
+        for _ in range(2 if on_before else 0):
+            current = await self.shell("settings get --user 0 secure enabled_accessibility_services")
+            missing = [c for c in on_before if not has_component(current, c)]
+            if first_missing is None:
+                first_missing = missing
+            if not missing:
+                break
+            merged = ":".join(component_list(current) + missing)
+            await self.shell(f"settings put --user 0 secure enabled_accessibility_services {merged}")
+            await self.shell("settings put --user 0 secure accessibility_enabled 1")
+        if (
+            after_install
+            and CONTROL_COMPONENT in on_before
+            and CONTROL_COMPONENT not in (first_missing or [])
+        ):
+            # survived the update: Android keeps binding it with the old version's
+            # capabilities (app 0.32.0-beta.2 added tapping), so switch it off and on
+            await self._restart_control_service()
         if has_component(listeners, MEDIA_LISTENER_COMPONENT):
-            current = await self.shell("settings get secure enabled_notification_listeners")
+            current = await self.shell("settings get --user 0 secure enabled_notification_listeners")
             if not has_component(current, MEDIA_LISTENER_COMPONENT):
                 await self.set_media_access(True)
 
@@ -665,7 +696,7 @@ class PiPupAdb:
         out = await self.shell(f"cmd notification {verb} {MEDIA_LISTENER_COMPONENT}")
         if any(word in out for word in ("Unknown", "Error", "Exception", "Can't find")):
             # no `cmd notification` (old Android): write the setting itself
-            current = await self.shell("settings get secure enabled_notification_listeners")
+            current = await self.shell("settings get --user 0 secure enabled_notification_listeners")
             rest = [
                 c for c in component_list(current)
                 if full_component(c) != MEDIA_LISTENER_COMPONENT
@@ -718,7 +749,7 @@ class PiPupAdb:
 
     async def _switch_control_service(self, on: bool, restart: bool) -> None:
         """Switch PiPup's control service; `restart` = off and on when it already is on."""
-        current = await self.shell("settings get secure enabled_accessibility_services")
+        current = await self.shell("settings get --user 0 secure enabled_accessibility_services")
         enabled = has_component(current, CONTROL_COMPONENT)
         if on and enabled:
             if restart:
@@ -728,7 +759,7 @@ class PiPupAdb:
                 "enabled_accessibility_services",
                 component_list(current) + [CONTROL_COMPONENT],
             )
-            await self.shell("settings put secure accessibility_enabled 1")
+            await self.shell("settings put --user 0 secure accessibility_enabled 1")
         elif enabled:
             await self._put_components(
                 "enabled_accessibility_services",
@@ -762,19 +793,19 @@ class PiPupAdb:
         the info of the old version: going from app 0.32.0-beta.1 to beta.2 the service
         could not tap until it was restarted. The pause lets Android see both changes.
         """
-        current = await self.shell("settings get secure enabled_accessibility_services")
+        current = await self.shell("settings get --user 0 secure enabled_accessibility_services")
         others = [c for c in component_list(current) if full_component(c) != CONTROL_COMPONENT]
         await self._put_components("enabled_accessibility_services", others)
         await asyncio.sleep(CONTROL_RESTART_PAUSE)
         await self._put_components("enabled_accessibility_services", others + [CONTROL_COMPONENT])
-        await self.shell("settings put secure accessibility_enabled 1")
+        await self.shell("settings put --user 0 secure accessibility_enabled 1")
 
     async def _put_components(self, setting: str, components: list[str]) -> None:
         """Write a ':'-separated component setting; an empty list deletes it."""
         if components:
-            await self.shell(f"settings put secure {setting} {':'.join(components)}")
+            await self.shell(f"settings put --user 0 secure {setting} {':'.join(components)}")
         else:
-            await self.shell(f"settings delete secure {setting}")
+            await self.shell(f"settings delete --user 0 secure {setting}")
 
     async def start_service(self) -> None:
         """Start the service in the background: does not touch the screen."""
