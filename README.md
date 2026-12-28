@@ -1563,6 +1563,17 @@ once, see-through popups and the update source option (1.22.0); [andrewm1205](ht
 added the top and bottom center positions (1.19.0); [pelkiegr](https://github.com/pelkiegr) the camera popup look
 and the button style.
 
+<a id="running-the-tests"></a>
+
+## 🧪 Running the tests
+
+Python 3.14 (3.13 resolves to an old Home Assistant and about 100 tests fail), with the camera and stream extras.
+`habluetooth` 10 breaks the test fixtures of pytest-homeassistant-custom-component 0.13.375, hence the pin:
+
+```
+uv run --no-project --python 3.14 --with pytest-homeassistant-custom-component --with 'habluetooth<10' --with 'adb-shell[async]' --with aiofiles --with PyTurboJPEG --with av --with numpy -- python -m pytest -q
+```
+
 <a id="license"></a>
 
 ## 📄 License
