@@ -8,6 +8,10 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **`touch` on `pipup.show`** and a **Takes touches** switch on every overlay *(an app with `touch`)*: `false` or
+  off lets touches through to the app behind the popup, for tablets and panels; on Android 12+ the popup is then
+  slightly see-through. Left as they are, nothing changes.
 ### Docs
 - README: a *Built on ha-pipup* list, starting with [Easy Alerts TV](https://github.com/Ltek/easy-alerts-tv)
   by @Ltek (#73).

@@ -99,6 +99,7 @@ async def test_overlay_flow(hass: HomeAssistant) -> None:
         assert payload["backgroundColor"] == "#CC000000"
         assert payload["position"] == 0 and payload["duration"] == 0
         assert "title" not in payload and "borderColor" not in payload
+        assert "touch" not in payload
         # optimistic until the TV confirms
         assert hass.states.get(sw).state == "on"
 
@@ -117,6 +118,7 @@ async def test_overlay_flow(hass: HomeAssistant) -> None:
         await hass.async_block_till_done()
         assert PiPupClient.notify.await_count == calls + 1
         web = PiPupClient.notify.await_args.args[0]["media"]["web"]
+        assert "touch" not in PiPupClient.notify.await_args.args[0]
         assert web["width"] == 600 and web["transparent"] is True
 
         # layout preset sets size and position
@@ -222,6 +224,12 @@ async def test_several_popups(hass: HomeAssistant) -> None:
         current = [s for s in hass.states.async_all("sensor") if s.entity_id.endswith("current_popup")][0]
         assert current.state == "doorbell"
         assert current.attributes["popups"] == ["fantasy", "doorbell", None]
+
+        # Takes touches off: redrawn, letting touches through
+        await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.fantasy_overlay_takes_touches"}, blocking=True)
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+        await hass.async_block_till_done()
+        assert PiPupClient.notify.await_args.args[0]["touch"] is False
 
         # Redraw on top: no redraw of its own, then sent with the next redraw
         calls = PiPupClient.notify.await_count
