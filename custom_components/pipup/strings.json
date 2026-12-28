@@ -81,6 +81,7 @@
             "data": {
               "install_method": "Install method",
               "adb_port": "ADB port",
+              "adb_regrant": "Set lost permissions back over ADB",
               "auto_update": "Automatic updates",
               "beta_updates": "Beta versions of the app",
               "quiet_start": "Quiet window from",
@@ -102,7 +103,8 @@
               "foreground_app": "Lets PiPup report which app is on screen, also when nothing plays (the launcher, a menu): the media player's source, and its app when no media session is active. Granted over ADB when you save. PiPup reads package names and times only, nothing of what is on the screen. App 1.0.0 or newer.",
               "watch_next": "Lets PiPup read what an app put on the launcher's Continue watching / Up next row, so the media player shows a title, episode and poster for an app without a media session (Plex). Needs The app in front too. Granted over ADB when you save. App 1.1.0 or newer.",
               "screenshot": "Adds a camera with what is on the TV's screen, and shows the screen as the media player's picture while nothing with artwork plays. Saving makes a token, sends it to the app over ADB and switches on PiPup's control service (which takes the picture). The app answers only a request with that token, one picture per request; protected video (Netflix and such) comes out black. Android 11 or newer, app 1.0.0 or newer. Off: clears the token on the TV.",
-              "sleep_over_adb": "Turning the TV off (the media player and the screen switch) sends KEYCODE_SLEEP over ADB, as the remote's power button does, instead of the app's own route (device admin). On some TVs (TCL) the app's route is a deep sleep that only the physical remote wakes from. Needs ADB set up on this TV (install method ADB, or one of the ADB switches above)."
+              "sleep_over_adb": "Turning the TV off (the media player and the screen switch) sends KEYCODE_SLEEP over ADB, as the remote's power button does, instead of the app's own route (device admin). On some TVs (TCL) the app's route is a deep sleep that only the physical remote wakes from. Needs ADB set up on this TV (install method ADB, or one of the ADB switches above).",
+              "adb_regrant": "When the app reports a permission missing (every reinstall resets them), set it back over ADB: overlay, install, TCL auto-start, and the accessibility service if it was on. At most once per 10 minutes. Tests the connection when you save."
             }
           }
         }
@@ -792,6 +794,10 @@
     "other_app_variant": {
       "title": "{name} runs another version of PiPup",
       "description": "The PiPup app on {name} ({host}) comes from another maker. It answers in the same format, so part of this integration may work, but it is not tested with it and PiPup cannot update it. Updates are therefore not offered for this TV.\n\nFine with that? Then choose *Ignore*. To switch, uninstall that app on the TV (Settings → Apps) and install the right one: see *Learn more*.\n\nThis message disappears by itself once the right app answers."
+    },
+    "regrant_stopped": {
+      "title": "PiPup {name} keeps losing its permissions",
+      "description": "Home Assistant set lost permissions of PiPup on {name} back over ADB {times} times in a row, but within an hour they were gone again or still missing. Something on the TV takes them away or refuses them, so Home Assistant has stopped.\n\nKnown cause: on a TCL, switching to a Google TV kids profile several times in a short while. A cleaner or battery app on the TV may do it too.\n\nIt starts again once the permissions are back, or when you turn *Set lost permissions back over ADB* off and on in the options. This message then disappears by itself."
     },
     "no_overlay_permission": {
       "title": "PiPup {name} misses the overlay permission",

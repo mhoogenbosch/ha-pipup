@@ -538,6 +538,7 @@ class PiPupUpdateEntity(PiPupEntity, UpdateEntity):
         self.coordinator.set_update_polling(True)
         self.async_write_ha_state()
         try:
+            self.coordinator.adb_installing = True  # no grant self-heal beside it
             release = await _latest_release(self.hass, self._source, beta=self._beta)
             if not release:
                 raise AdbError("release_unavailable")
@@ -569,6 +570,8 @@ class PiPupUpdateEntity(PiPupEntity, UpdateEntity):
             self._install_requested_at = None
             self.async_write_ha_state()
             raise
+        finally:
+            self.coordinator.adb_installing = False
         await self.coordinator.async_refresh()
         _LOGGER.info(
             "PiPup app on %s updated %s → %s (ADB)",

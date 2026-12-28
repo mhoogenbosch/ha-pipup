@@ -224,6 +224,26 @@ attribute is `true` for exactly these devices.
 `adb install -r` has no on-screen confirmation on any Android version (only *app*-initiated installs do). 
 [Advanced install](#advanced-install) does exactly that; `install.sh` is the route without the integration.
 
+#### Lost permissions set back over ADB
+
+Every reinstall of the app (by hand, `adb install`, or a build with the same key) resets its app-ops, and on a TCL
+a switch to a Google TV kids profile does too. With **Set lost permissions back over ADB** on (off by default), the
+integration sets them back as soon as the app reports one missing: overlay, install, `android:auto_start` on TCL,
+and with those the accessibility service if it was on before (switched off by hand it stays off).
+
+- It uses the same ADB port and key as the install, tests the connection when you turn it on, and needs network
+  debugging to stay on.
+- It runs at most once per 10 minutes per TV, and never during an app update, which sets them itself.
+- A TV that cannot be reached is tried again. One that does not trust Home Assistant is not, so it does not show a
+  prompt every 10 minutes: turn the option off and on, then accept the prompt on the TV.
+- After three times in a row, each within an hour of the one before, it stops and raises a repair: something on
+  the TV takes the permissions away or refuses them. It starts again once they are back, or when you turn the
+  option off and on.
+- **Not set back**: media session access and PiPup's control service (pressing buttons, a picture of the screen).
+  Turn those off and on again in the options.
+
+The result of the last round is in the diagnostics (`last_regrant`).
+
 #### Automatic updates
 
 <a id="automatic-updates-1300"></a>
@@ -806,10 +826,10 @@ in** (comma-separated packages; empty switches the service off). By hand:
 adb shell am broadcast -f 0x20 -n nl.rogro82.pipup/.ControlConfigReceiver \
     -a nl.rogro82.pipup.SET_CLICK_PACKAGES --es packages "com.plexapp.android"
 # the service: add it to what is already enabled (keep the existing entries, ':'-separated)
-adb shell settings get secure enabled_accessibility_services
-adb shell settings put secure enabled_accessibility_services \
+adb shell settings get --user 0 secure enabled_accessibility_services
+adb shell settings put --user 0 secure enabled_accessibility_services \
     "<existing>:nl.rogro82.pipup/nl.rogro82.pipup.PiPupControlService"
-adb shell settings put secure accessibility_enabled 1
+adb shell settings put --user 0 secure accessibility_enabled 1
 ```
 
 Find an ID with `adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml`: it is the

@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
+import time
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -25,6 +27,7 @@ from .adb import (
     AdbError,
     KEYCODE_SLEEP,
     KEYCODE_WAKEUP,
+    PiPupAdb,
     adb_ready,
     async_adb_close_dialogs,
     async_adb_screensaver,
@@ -35,6 +38,8 @@ from .adb import (
 from .api import PiPupClient, PiPupError, PiPupUnsupportedError
 from .app_identity import OTHER_APP, OTHER_APP_VARIANT, is_variant
 from .const import (
+    CONF_ADB_PORT,
+    CONF_ADB_REGRANT,
     POWER_STATE_OFF,
     POWER_STATE_ON,
     CONF_PUSH_WEBHOOK_ID,
@@ -50,6 +55,7 @@ from .const import (
     ISSUE_NO_OVERLAY,
     ISSUE_NO_OVERLAY_FIXABLE,
     ISSUE_OTHER_APP,
+    ISSUE_REGRANT_STOPPED,
     OTHER_APP_CONFIRMATIONS,
     PUSH_HEARTBEAT_INTERVAL,
     UPDATE_POLL_INTERVAL,
@@ -67,6 +73,42 @@ ADB_WAKE_RETRY_DELAY = 2.0
 # popup, ~75 ms later it did. Refreshing inside that window shows the old state until
 # the next poll, so the post-call refresh waits this long first.
 POST_CALL_SETTLE_SECONDS = 0.5
+# Grant self-heal: one ADB attempt at a time per TV, at most one per this many seconds,
+# so a grant the TV refuses does not turn into an ADB connection on every push
+REGRANT_MIN_INTERVAL = 600
+# still or again missing within this many seconds after a heal, this many heals in a row:
+# something on the TV takes the grants away or refuses them, so stop. Not a count per day: a
+# TCL loses them at every switch to a kids profile (PiPup #126), and a heal is right there
+REGRANT_LOST_AGAIN_SECONDS = 3600
+REGRANT_MAX_HEALS = 3
+# the regrant connects to a TV that already trusts HA: never wait for a prompt long
+REGRANT_AUTH_TIMEOUT = 5.0
+# the grants the app reports that ADB can set; None = the device has no such grant
+REGRANT_KEYS = ("overlay", "installPackages", "autoStart")
+
+
+def regrant_options(options: Mapping[str, Any]) -> tuple[Any, ...]:
+    """The options a heal depends on: a change starts it over."""
+    return options.get(CONF_ADB_REGRANT), options.get(CONF_ADB_PORT)
+
+
+def missing_grants(
+    permissions: Any, accessibility_was_on: bool, heal_unfinished: bool = False
+) -> list[str]:
+    """Grants the app reports missing that a regrant can set back.
+
+    Accessibility counts only when it was on before: it is opt-in, and a TV whose user
+    never enabled it must not get it from a heal. And only together with another grant:
+    lost alone, someone switched it off on the TV, where a reinstall resets them all.
+    `heal_unfinished`: a heal that had to set it did not get that far, so alone counts.
+    """
+    if not isinstance(permissions, dict):
+        return []
+    missing = [key for key in REGRANT_KEYS if permissions.get(key) is False]
+    if permissions.get("accessibility") is False and accessibility_was_on:
+        if missing or heal_unfinished:
+            missing.append("accessibility")
+    return missing
 
 
 def popups_on_screen(data: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -138,6 +180,22 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._normal_interval = update_interval
         self._sw_version: str | None = None
+        # grant self-heal: whether the app's accessibility service was seen on, and the last heal
+        self._accessibility_was_on = False
+        self._accessibility_unfinished = False
+        self._regranting = False
+        # set by the update entity: an install over ADB sets the grants itself, and the
+        # app does not know about it (/state.update is only its own update)
+        self.adb_installing = False
+        self._regrant_at = 0.0
+        # the TV does not trust HA: another try would put a prompt on it each time
+        self._regrant_refused = False
+        # heals that worked, each within REGRANT_LOST_AGAIN_SECONDS of the one before
+        self._regrant_healed_at: float | None = None
+        self._regrant_heals = 0
+        self._regrant_stopped = False
+        self.last_regrant: dict[str, Any] | None = None
+        self.applied_regrant = regrant_options(self.config_entry.options)
 
     def set_update_polling(self, active: bool) -> None:
         """Poll every UPDATE_POLL_INTERVAL while an app update runs, normally otherwise.
@@ -172,6 +230,7 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.config_entry.options, data
         )
         self._check_overlay_permission(data)
+        self._check_grants(data)
         self._sync_sw_version(data)
         push = data.get("push") or {}
         # The app lost its webhook (reinstall wipes its prefs): set it again.
@@ -339,6 +398,7 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
         self.online = True
         self._check_overlay_permission(data)
+        self._check_grants(data)
         self._sync_sw_version(data)
         self.last_event = extra
         self.async_set_updated_data(data)
@@ -676,6 +736,126 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             answer = await self._async_adb_key("sleep", KEYCODE_SLEEP)
             return {**answer, "state": "off"}
         return await self.client.power(POWER_STATE_OFF)
+
+    def _check_grants(self, data: dict[str, Any]) -> None:
+        """A grant went missing (reinstall): set it back over ADB, if allowed."""
+        permissions = data.get("permissions")
+        update = data.get("update") or {}
+        installing = self.adb_installing or update.get("installing") or update.get("phase")
+        missing = missing_grants(
+            permissions, self._accessibility_was_on, self._accessibility_unfinished
+        )
+        if isinstance(permissions, dict):
+            if permissions.get("accessibility"):
+                self._accessibility_was_on = True
+                self._accessibility_unfinished = False
+            elif permissions.get("accessibility") is False and not missing and not installing:
+                self._accessibility_was_on = False  # switched off by hand: leave it off
+        if not self.config_entry.options.get(CONF_ADB_REGRANT):
+            return
+        if "accessibility" in missing:
+            # lost with another grant: a loss until the app reports it on, also when the
+            # other grant comes back first (a heal under way, an install that breaks off)
+            self._accessibility_unfinished = True
+        if not missing:
+            self._regrant_refused = False  # all back: a later loss gets a new round
+            if self._regrant_stopped:  # set back by someone: start over
+                self.reset_regrant()
+            self._clear_regrant_issue()  # also one from before a reload
+            return
+        if self._regranting or self._regrant_stopped or self._regrant_refused:
+            return
+        if installing:
+            return  # an install sets the grants itself when it is done
+        now = time.monotonic()
+        if self._regrant_at and now - self._regrant_at < REGRANT_MIN_INTERVAL:
+            return
+        if (
+            self._regrant_healed_at is None
+            or now - self._regrant_healed_at >= REGRANT_LOST_AGAIN_SECONDS
+        ):
+            self._regrant_heals = 0
+        if self._regrant_heals >= REGRANT_MAX_HEALS:
+            self._stop_regrant(missing)
+            return
+        self._clear_regrant_issue()
+        self._regranting = True
+        self._regrant_at = now
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_regrant(missing), f"pipup regrant {self.client.host}"
+        )
+
+    async def _async_regrant(self, missing: list[str]) -> None:
+        """Connect over ADB, set the grants back, then read the state again."""
+        result = "error"
+        try:
+            async with PiPupAdb(
+                self.hass, self.client.host, self.config_entry.options
+            ) as adb:
+                await adb.connect(REGRANT_AUTH_TIMEOUT)
+                await adb.regrant(accessibility="accessibility" in missing)
+            result = "ok"
+            self._regrant_healed_at = time.monotonic()
+            self._regrant_heals += 1
+            _LOGGER.info(
+                "PiPup %s: set missing grants back over ADB: %s",
+                self.config_entry.title, ", ".join(missing),
+            )
+        except AdbError as err:
+            result = err.reason
+            self._regrant_refused = result == "not_authorized"
+            # retried every 10 minutes: say the same thing once
+            repeated = (self.last_regrant or {}).get("result") == result
+            _LOGGER.log(
+                logging.DEBUG if repeated else logging.WARNING,
+                "PiPup %s: cannot set missing grants (%s) over ADB: %s",
+                self.config_entry.title, ", ".join(missing), err,
+            )
+        except Exception:  # noqa: BLE001 - a background task: nobody else reports it
+            _LOGGER.exception(
+                "PiPup %s: setting missing grants (%s) over ADB failed",
+                self.config_entry.title, ", ".join(missing),
+            )
+        finally:
+            self._regranting = False
+            self.last_regrant = {"missing": missing, "result": result}
+        if result == "ok":
+            await self.async_refresh_soon()
+
+    def _stop_regrant(self, missing: list[str]) -> None:
+        """The grants keep disappearing: no more heals until they are back, and say so."""
+        self._regrant_stopped = True
+        _LOGGER.warning(
+            "PiPup %s: grants (%s) keep disappearing after they were set back; stopped",
+            self.config_entry.title, ", ".join(missing),
+        )
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"{ISSUE_REGRANT_STOPPED}_{self.config_entry.entry_id}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_REGRANT_STOPPED,
+            translation_placeholders={
+                "name": self.config_entry.title,
+                "times": str(REGRANT_MAX_HEALS),
+            },
+            learn_more_url="https://github.com/mhoogenbosch/ha-pipup#lost-permissions-set-back-over-adb",
+        )
+
+    def reset_regrant(self) -> None:
+        """Start over: the grants are back after a stop, or the option or port changed."""
+        self._regrant_at = 0.0
+        self._regrant_refused = False
+        self._regrant_healed_at = None
+        self._regrant_heals = 0
+        self._regrant_stopped = False
+        self._clear_regrant_issue()
+
+    def _clear_regrant_issue(self) -> None:
+        ir.async_delete_issue(
+            self.hass, DOMAIN, f"{ISSUE_REGRANT_STOPPED}_{self.config_entry.entry_id}"
+        )
 
     async def async_refresh_soon(self) -> None:
         """Refresh state right after a show/dismiss call.

@@ -8,6 +8,17 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **Lost permissions set back over ADB**: option in Advanced install (off by default). When the app reports a lost
+  permission (overlay, install, TCL auto-start, or the accessibility service that was on), after a reinstall or a
+  switch to a Google TV kids profile (PiPup #126), it is set back over ADB, at most once per 10 minutes and never
+  during an app update. When they keep disappearing it stops and raises a repair. `last_regrant`
+  in diagnostics.
+### Fixed
+- The accessibility write after an install over ADB is read back and repeated once: on a TCL the first one
+  may not stick.
+- Settings read and written over ADB, such as the accessibility services, are those of the main profile
+  (`--user 0`). Without it, `settings` uses the profile on screen, as `appops` does (PiPup #126).
 
 ## [v2.3.0b1] — 2026-12-30 (test release: a repair for another PiPup app, permissions for the main profile)
 A **prerelease**. Works with every app version 2.2.0 worked with; app 1.5.1-beta.1 makes the check certain.

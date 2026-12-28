@@ -412,46 +412,46 @@ async def test_click_packages_switch_the_control_service(hass: HomeAssistant) ->
     other = "com.other/com.other.Service"
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data="com.plexapp.android"',
-        "settings get secure enabled_accessibility_services": f"{other}:{ACCESS}",
+        "settings get --user 0 secure enabled_accessibility_services": f"{other}:{ACCESS}",
     })
     adb = await _adb_session(hass, device)
     await adb.set_click_packages([PLEX])
     assert device.calls[0] == _broadcast(PLEX)
-    assert f"settings put secure enabled_accessibility_services {other}:{ACCESS}:{CONTROL}" in device.calls
-    assert "settings put secure accessibility_enabled 1" in device.calls
+    assert f"settings put --user 0 secure enabled_accessibility_services {other}:{ACCESS}:{CONTROL}" in device.calls
+    assert "settings put --user 0 secure accessibility_enabled 1" in device.calls
 
     # already on: switched off and on again (an update keeps the old capabilities)
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data="com.plexapp.android"',
-        "settings get secure enabled_accessibility_services": f"{other}:{CONTROL}:{ACCESS}",
+        "settings get --user 0 secure enabled_accessibility_services": f"{other}:{CONTROL}:{ACCESS}",
     })
     adb = await _adb_session(hass, device)
     await adb.set_click_packages([PLEX])
-    puts = [c for c in device.calls if c.startswith("settings put secure enabled_accessibility")]
+    puts = [c for c in device.calls if c.startswith("settings put --user 0 secure enabled_accessibility")]
     assert puts == [
-        f"settings put secure enabled_accessibility_services {other}:{ACCESS}",
-        f"settings put secure enabled_accessibility_services {other}:{ACCESS}:{CONTROL}",
+        f"settings put --user 0 secure enabled_accessibility_services {other}:{ACCESS}",
+        f"settings put --user 0 secure enabled_accessibility_services {other}:{ACCESS}:{CONTROL}",
     ]
 
     # emptied: only the control service goes (the short form counts as the same)
     device = _fake_device({
         "am broadcast": 'Broadcast completed: result=1, data=""',
-        "settings get secure enabled_accessibility_services":
+        "settings get --user 0 secure enabled_accessibility_services":
             f"{other}:nl.rogro82.pipup/.PiPupControlService:{ACCESS}",
     })
     adb = await _adb_session(hass, device)
     await adb.set_click_packages([])
     assert device.calls[0] == _broadcast("")
-    assert f"settings put secure enabled_accessibility_services {other}:{ACCESS}" in device.calls
+    assert f"settings put --user 0 secure enabled_accessibility_services {other}:{ACCESS}" in device.calls
 
     # nothing else left: the setting is deleted rather than written empty
     device = _fake_device({
         "am broadcast": "Broadcast completed: result=1",
-        "settings get secure enabled_accessibility_services": CONTROL,
+        "settings get --user 0 secure enabled_accessibility_services": CONTROL,
     })
     adb = await _adb_session(hass, device)
     await adb.set_click_packages([])
-    assert "settings delete secure enabled_accessibility_services" in device.calls
+    assert "settings delete --user 0 secure enabled_accessibility_services" in device.calls
 
 
 async def test_click_packages_need_the_new_app(hass: HomeAssistant) -> None:
@@ -476,12 +476,12 @@ async def test_media_access(hass: HomeAssistant) -> None:
     # no `cmd notification` on this Android: the setting is written directly
     device = _fake_device({
         "cmd notification": "Unknown command: notification",
-        "settings get secure enabled_notification_listeners": "com.other/com.other.L",
+        "settings get --user 0 secure enabled_notification_listeners": "com.other/com.other.L",
     })
     adb = await _adb_session(hass, device)
     await adb.set_media_access(True)
     assert (
-        f"settings put secure enabled_notification_listeners com.other/com.other.L:{LISTENER}"
+        f"settings put --user 0 secure enabled_notification_listeners com.other/com.other.L:{LISTENER}"
         in device.calls
     )
 
@@ -489,29 +489,30 @@ async def test_media_access(hass: HomeAssistant) -> None:
 async def test_install_restores_every_grant(hass: HomeAssistant) -> None:
     """A reinstall that switched both services and the listener off gets them back."""
     device = _fake_device({"pm install": "Success"})
-    access_reads = iter([f"nl.rogro82.pipup/.PiPupAccessibilityService:{CONTROL}", "null"])
+    # before, reset by the install, back after the put (read back: grant self-heal)
+    access_reads = iter([f"nl.rogro82.pipup/.PiPupAccessibilityService:{CONTROL}", "null", f"{ACCESS}:{CONTROL}"])
     listener_reads = iter([LISTENER, "null"])
 
     async def shell(command, **_):
         device.calls.append(command)
-        if command == "settings get secure enabled_accessibility_services":
+        if command == "settings get --user 0 secure enabled_accessibility_services":
             return next(access_reads)
-        if command == "settings get secure enabled_notification_listeners":
+        if command == "settings get --user 0 secure enabled_notification_listeners":
             return next(listener_reads)
         return "Success" if command.startswith("pm install") else ""
 
     device.shell.side_effect = shell
     adb = await _adb_session(hass, device)
     await adb.install(APK)
-    assert f"settings put secure enabled_accessibility_services {ACCESS}:{CONTROL}" in device.calls
+    assert f"settings put --user 0 secure enabled_accessibility_services {ACCESS}:{CONTROL}" in device.calls
     assert f"cmd notification allow_listener {LISTENER}" in device.calls
 
 
 async def test_install_leaves_what_survived(hass: HomeAssistant) -> None:
     device = _fake_device({
         "pm install": "Success",
-        "settings get secure enabled_accessibility_services": ACCESS,
-        "settings get secure enabled_notification_listeners": LISTENER,
+        "settings get --user 0 secure enabled_accessibility_services": ACCESS,
+        "settings get --user 0 secure enabled_notification_listeners": LISTENER,
     })
     adb = await _adb_session(hass, device)
     await adb.install(APK)
@@ -523,16 +524,16 @@ async def test_install_restarts_a_surviving_control_service(hass: HomeAssistant)
     """Android keeps binding it with the old version's capabilities: off and on again."""
     device = _fake_device({
         "pm install": "Success",
-        "settings get secure enabled_accessibility_services": f"{ACCESS}:{CONTROL}",
-        "settings get secure enabled_notification_listeners": "null",
+        "settings get --user 0 secure enabled_accessibility_services": f"{ACCESS}:{CONTROL}",
+        "settings get --user 0 secure enabled_notification_listeners": "null",
     })
     adb = await _adb_session(hass, device)
     await adb.install(APK)
     writes = [c for c in device.calls if c.startswith("settings") and " get " not in c]
     assert writes == [
-        f"settings put secure enabled_accessibility_services {ACCESS}",
-        f"settings put secure enabled_accessibility_services {ACCESS}:{CONTROL}",
-        "settings put secure accessibility_enabled 1",
+        f"settings put --user 0 secure enabled_accessibility_services {ACCESS}",
+        f"settings put --user 0 secure enabled_accessibility_services {ACCESS}:{CONTROL}",
+        "settings put --user 0 secure accessibility_enabled 1",
     ]
 
 
