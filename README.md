@@ -468,6 +468,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `popup_width` | a fixed width in px, padding included; the text wraps (app ≥ 1.1.0). Media keeps its own size, so give at least that width. `0` = follow the content |
 | `padding` | px around the content; 20 is the classic look, 0 nearly borderless (app ≥ 0.19.1) |
 | `fullscreen` | cover the whole screen, system bars included (app ≥ 0.29.1). Only matters on tablets and panels |
+| `touch` | `false` lets touches through to the app behind the popup, for tablets and panels. On Android 12+ the popup is then slightly see-through. Unset, a popup takes them (Android 8+). A popup with buttons always takes them (needs an app with `touch`) |
 
 **🎨 Look**
 
@@ -983,6 +984,7 @@ The settings of an overlay, each an entity on its device:
 | **Padding**, **Corner radius**, **Border width**, **Border color** | the frame, in px and `#RRGGBB` |
 | **Background color**, **Background opacity**, **Page opacity**, **Transparent** | how much of the TV picture shows through |
 | **Animation**, **Sound**, **Muted** | how it opens, a chime, and the sound of the page itself |
+| **Takes touches** | off = touches go to the app behind the overlay, for tablets and panels; on Android 12+ it is then slightly see-through (needs an app with `touch`) |
 | **Redraw on top** | where a changed overlay comes back |
 
 <a id="blueprints"></a>

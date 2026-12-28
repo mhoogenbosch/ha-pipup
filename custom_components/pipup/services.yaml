@@ -284,6 +284,9 @@ show:
     fullscreen:
       selector:
         boolean:
+    touch:
+      selector:
+        boolean:
     media_width:
       selector:
         number:
