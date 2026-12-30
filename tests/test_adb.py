@@ -186,9 +186,9 @@ async def test_install_steps(hass: HomeAssistant) -> None:
     calls = device.calls
     assert "pm install -r /data/local/tmp/pipup.apk" in calls
     assert "rm -f /data/local/tmp/pipup.apk" in calls
-    assert "appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow" in calls
-    assert "appops set nl.rogro82.pipup REQUEST_INSTALL_PACKAGES allow" in calls
-    assert "cmd appops set nl.rogro82.pipup android:auto_start allow" in calls
+    assert "appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow" in calls
+    assert "appops set --user 0 nl.rogro82.pipup REQUEST_INSTALL_PACKAGES allow" in calls
+    assert "cmd appops set --user 0 nl.rogro82.pipup android:auto_start allow" in calls
     assert f"settings put secure enabled_accessibility_services {access}" in calls
     device.close.assert_awaited()
 
@@ -491,7 +491,7 @@ async def test_install_order(hass: HomeAssistant) -> None:
     calls = device.calls
     pm = calls.index("pm install -r /data/local/tmp/pipup.apk")
     rm = calls.index("rm -f /data/local/tmp/pipup.apk")
-    overlay = calls.index("appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow")
+    overlay = calls.index("appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow")
     assert pm < rm < overlay
 
 

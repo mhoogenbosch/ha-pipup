@@ -29,7 +29,7 @@
     },
     "error": {
       "cannot_connect": "Kan geen verbinding maken met PiPup op deze host/poort",
-      "unsupported_version": "Dit apparaat draait de originele PiPup zonder /state-ondersteuning; installeer eerst de fork-APK"
+      "unsupported_version": "Op dit apparaat antwoordt een andere PiPup-app: de originele, of een andere versie daarvan. Verwijder die op de tv en installeer eerst de app van github.com/mhoogenbosch/PiPup"
     },
     "abort": {
       "already_configured": "Dit PiPup-apparaat is al geconfigureerd",
@@ -785,9 +785,17 @@
     }
   },
   "issues": {
+    "other_app": {
+      "title": "Op {name} draait een andere PiPup-app",
+      "description": "De app die op {name} ({host}) antwoordt, is niet de PiPup-app waar deze integratie mee werkt, maar de originele PiPup of een andere versie daarvan. Popups en entiteiten werken daar niet mee.\n\nVerwijder die app op de tv (Instellingen → Apps) en installeer daarna de juiste: zie *Meer informatie*. Android installeert hem niet over de andere app heen, omdat de handtekening verschilt.\n\nDeze melding verdwijnt vanzelf zodra de juiste app antwoordt."
+    },
+    "other_app_variant": {
+      "title": "Op {name} draait een andere versie van PiPup",
+      "description": "De PiPup-app op {name} ({host}) komt van een andere maker. Hij antwoordt in hetzelfde formaat, dus een deel van deze integratie werkt misschien, maar het is er niet mee getest en PiPup kan hem niet bijwerken. Daarom worden er voor deze tv geen updates aangeboden.\n\nVind je dat prima? Kies dan *Negeren*. Overstappen kan ook: verwijder die app op de tv (Instellingen → Apps) en installeer de juiste: zie *Meer informatie*.\n\nDeze melding verdwijnt vanzelf zodra de juiste app antwoordt."
+    },
     "no_overlay_permission": {
       "title": "PiPup {name} mist de overlay-permissie",
-      "description": "PiPup op {name} ({host}) heeft de app-op SYSTEM_ALERT_WINDOW niet, en neemt daardoor elke popup aan zonder iets op de tv te tonen. Een app kan dit recht zichzelf niet geven en elke herinstallatie zet het terug. Ken het toe via adb:\n\n`adb shell appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`\n\nof draai het installatiescript uit de PiPup-release opnieuw. Deze melding verdwijnt zelf zodra het toestel de permissie meldt."
+      "description": "PiPup op {name} ({host}) heeft de app-op SYSTEM_ALERT_WINDOW niet, en neemt daardoor elke popup aan zonder iets op de tv te tonen. Een app kan dit recht zichzelf niet geven en elke herinstallatie zet het terug. Ken het toe via adb:\n\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`\n\nof draai het installatiescript uit de PiPup-release opnieuw. Deze melding verdwijnt zelf zodra het toestel de permissie meldt."
     },
     "no_overlay_permission_fixable": {
       "title": "PiPup {name} mist de overlay-permissie",
@@ -799,7 +807,7 @@
           }
         },
         "abort": {
-          "use_adb": "Deze tv heeft geen scherm voor die permissie (Fire TV antwoordt bijvoorbeeld met een lege placeholder). Ken 'm toe via adb:\\n\\n`adb shell appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
+          "use_adb": "Deze tv heeft geen scherm voor die permissie (Fire TV antwoordt bijvoorbeeld met een lege placeholder). Ken 'm toe via adb:\\n\\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
           "cannot_connect": "De tv antwoordde niet. Probeer het opnieuw als hij bereikbaar is.",
           "not_loaded": "Dit PiPup-apparaat is nu niet geladen."
         }

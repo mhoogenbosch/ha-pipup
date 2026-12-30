@@ -278,6 +278,10 @@ POWER_SETTLE_DELAY: Final = 5
 ISSUE_NO_OVERLAY: Final = "no_overlay_permission"
 # 2.2.0: a TV that trusted the Android TV integration's key has to allow PiPup's own once
 ISSUE_ADB_OWN_KEY: Final = "adb_own_key"
+# 2.3.0: the TV runs another PiPup app; one issue per TV, the text depends on which kind
+ISSUE_OTHER_APP: Final = "other_app"
+# the same answer this many times in a row before the repair shows
+OTHER_APP_CONFIRMATIONS: Final = 2
 # Same problem, different text: an issue may carry either a description (nothing to
 # press) or a fix flow, never both - and whether the TV can show the screen decides
 # which of the two the user gets.

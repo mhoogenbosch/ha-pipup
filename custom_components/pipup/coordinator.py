@@ -32,7 +32,8 @@ from .adb import (
     auto_update_installs,
     valid_adb_keycode,
 )
-from .api import PiPupClient, PiPupError
+from .api import PiPupClient, PiPupError, PiPupUnsupportedError
+from .app_identity import OTHER_APP, OTHER_APP_VARIANT, is_variant
 from .const import (
     POWER_STATE_OFF,
     POWER_STATE_ON,
@@ -48,6 +49,8 @@ from .const import (
     EVENT_PUSH,
     ISSUE_NO_OVERLAY,
     ISSUE_NO_OVERLAY_FIXABLE,
+    ISSUE_OTHER_APP,
+    OTHER_APP_CONFIRMATIONS,
     PUSH_HEARTBEAT_INTERVAL,
     UPDATE_POLL_INTERVAL,
 )
@@ -151,6 +154,8 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             data = await self.client.state()
         except PiPupError as err:
+            if isinstance(err, PiPupUnsupportedError):
+                self._note_other_app(OTHER_APP)
             self.online = False
             if self.data is None:
                 # first refresh: fail so setup retries until the TV answers
@@ -159,10 +164,13 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("PiPup at %s unreachable: %s", self.client.host, err)
             return self.data
         self.online = True
+        self._note_other_app(OTHER_APP_VARIANT if is_variant(data) else None)
         # Every next request tells the app whether Home Assistant installs its updates
         # (app >= 0.30.1 then skips its own Install popup, PiPup #76). Read live, so an
         # options change counts from the next poll without a reload.
-        self.client.auto_update = auto_update_installs(self.config_entry.options, data)
+        self.client.auto_update = not is_variant(data) and auto_update_installs(
+            self.config_entry.options, data
+        )
         self._check_overlay_permission(data)
         self._sync_sw_version(data)
         push = data.get("push") or {}
@@ -359,6 +367,40 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "pipup_id": data.get("id"),
                 "device_name": data.get("name"),
             },
+        )
+
+    def _note_other_app(self, kind: str | None) -> None:
+        """Raise a repair when another PiPup app answers, clear it when ours does (2.3.0b1).
+
+        Only called with an answer from the TV: a TV that is off says nothing about its
+        app, so it neither raises nor clears. The count is kept per entry outside this
+        object, because a failed setup retries with a new coordinator every time.
+        """
+        entry = self.config_entry
+        counts = self.hass.data.setdefault(DOMAIN, {}).setdefault("other_app_seen", {})
+        issue_id = f"{ISSUE_OTHER_APP}_{entry.entry_id}"
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+        if kind is None:
+            counts.pop(entry.entry_id, None)
+            if issue is not None:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        seen, times = counts.get(entry.entry_id, (None, 0))
+        times = times + 1 if seen == kind else 1
+        counts[entry.entry_id] = (kind, times)
+        if times < OTHER_APP_CONFIRMATIONS or (
+            issue is not None and issue.translation_key == kind
+        ):
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=kind,
+            translation_placeholders={"name": entry.title, "host": self.client.host},
+            learn_more_url="https://github.com/mhoogenbosch/ha-pipup#another-pipup-app-on-the-tv",
         )
 
     def _check_overlay_permission(self, data: dict[str, Any]) -> None:

@@ -263,8 +263,8 @@ async def test_usage_access_is_an_appop(hass: HomeAssistant) -> None:
     await adb.set_usage_access(True)
     await adb.set_usage_access(False)
     assert device.calls == [
-        "appops set nl.rogro82.pipup GET_USAGE_STATS allow",
-        "appops set nl.rogro82.pipup GET_USAGE_STATS default",
+        "appops set --user 0 nl.rogro82.pipup GET_USAGE_STATS allow",
+        "appops set --user 0 nl.rogro82.pipup GET_USAGE_STATS default",
     ]
 
 
