@@ -1,4 +1,4 @@
-# PiPup — Home Assistant integration
+# 📺 PiPup — Home Assistant integration
 
 Show popups on Android TV and Fire TV from Home Assistant: a message, the doorbell camera, buttons for the
 remote, **for as long as you want**. And use the TV in return: start apps, press keys, see what is playing.
@@ -8,13 +8,13 @@ original Play Store version does not work: it lacks the `/state` endpoint and po
 
 **What you get**
 
-- **Popups** with text, images, video, web pages and live cameras, up to nine cameras at once, several popups
+- 💬 **Popups** with text, images, video, web pages and live cameras, up to nine cameras at once, several popups
   side by side, buttons, speech and sound: [`pipup.show`](#pipupshow).
-- **Entities per TV**: is a popup up, is the screen on, does the TV answer, app updates: [Entities](#entities).
-- **Events** when someone presses a button or something changes on the TV, without polling: [Events](#events).
-- **TV control**: apps, keys, volume, screen on and off, and optionally what is playing, which app is in front
+- 📊 **Entities per TV**: is a popup up, is the screen on, does the TV answer, app updates: [Entities](#entities).
+- 🔔 **Events** when someone presses a button or something changes on the TV, without polling: [Events](#events).
+- 🎮 **TV control**: apps, keys, volume, screen on and off, and optionally what is playing, which app is in front
   and a picture of the screen: [TV control](#tv-control).
-- **Overlays**: a web page pinned over the picture, switched from a dashboard: [Overlays](#overlays).
+- 🪟 **Overlays**: a web page pinned over the picture, switched from a dashboard: [Overlays](#overlays).
 
 Since 2.0.0 (with app 1.0.0) this covers almost everything the Android TV (ADB) integration offers. ADB is
 needed only for what you switch on under [Advanced install](#advanced-install); there is no standing connection.
@@ -22,24 +22,28 @@ needed only for what you switch on under [Advanced install](#advanced-install); 
 *(app ≥ x.y.z)* in this document is the version of the app on the TV a feature needs. A TV with an older app
 ignores the field, unless the text says the action gives an error.
 
-## Contents
+<a id="contents"></a>
 
-- [Installation](#installation) and [Quick start](#quick-start)
-- [Configuration](#configuration): [adding a TV](#adding-a-tv), [options](#options-per-tv),
+## 🔗 Contents
+
+- 📦 [Installation](#installation) and [Quick start](#quick-start)
+- ⚙️ [Configuration](#configuration): [adding a TV](#adding-a-tv), [options](#options-per-tv),
   [Advanced install](#advanced-install), [app updates](#app-updates), [permissions](#permissions-on-the-tv)
-- [Entities](#entities)
-- [Actions](#actions): [`pipup.show`](#pipupshow), [`pipup.dismiss`](#pipupdismiss), [the others](#other-actions)
-- [Events](#events)
-- [Camera popups](#camera-popups): [which route](#which-camera-route), [camera wall](#camera-wall)
-- [TV control](#tv-control): [screen on/off](#screen-onoff), [keys](#the-remotes-other-buttons),
+- 📊 [Entities](#entities)
+- ⚡ [Actions](#actions): [`pipup.show`](#pipupshow), [`pipup.dismiss`](#pipupdismiss), [the others](#other-actions)
+- 🔔 [Events](#events)
+- 📷 [Camera popups](#camera-popups): [which route](#which-camera-route), [camera wall](#camera-wall)
+- 🎮 [TV control](#tv-control): [screen on/off](#screen-onoff), [keys](#the-remotes-other-buttons),
   [what is playing](#what-is-playing-and-seek), [click](#press-a-button-in-an-app-click),
   [the app in front](#the-app-in-front-and-a-picture-of-the-screen), [a picture](#a-picture-of-the-screen)
-- [Overlays](#overlays), [Blueprints](#blueprints) and [Examples](#examples)
-- [Troubleshooting](#troubleshooting) and [TCL Google TV](#device-notes-tcl-google-tv-needs-a-keep-alive-automation)
-- [Security](#security)
-- [Upgrading](#upgrading), [Built on ha-pipup](#built-on-ha-pipup), [Credits](#credits), [Changelog](#changelog)
+- 🪟 [Overlays](#overlays), [Blueprints](#blueprints) and [Examples](#examples)
+- 🩺 [Troubleshooting](#troubleshooting) and [TCL Google TV](#device-notes-tcl-google-tv-needs-a-keep-alive-automation)
+- 🔒 [Security](#security)
+- ⬆️ [Upgrading](#upgrading), [Built on ha-pipup](#built-on-ha-pipup), [Credits](#credits), [Changelog](#changelog)
 
-## Installation
+<a id="installation"></a>
+
+## 📦 Installation
 
 Home Assistant 2026.9 or newer.
 
@@ -57,7 +61,9 @@ and replaces HACS. On an older version: HACS → ⋮ → Custom repositories, wi
 
 **Or by hand:** copy `custom_components/pipup` to your `custom_components/` and restart Home Assistant.
 
-## Quick start
+<a id="quick-start"></a>
+
+## 🚀 Quick start
 
 1. Settings → Devices & Services: the TV shows up as discovered. Press *Configure*. Not there? See
    [Adding a TV](#adding-a-tv).
@@ -91,9 +97,13 @@ and replaces HACS. On an older version: HACS → ⋮ → Custom repositories, wi
 Any entity of the TV works as the target, and so does the device. The [examples](#examples) have complete
 automations.
 
-## Configuration
+<a id="configuration"></a>
 
-### Adding a TV
+## ⚙️ Configuration
+
+<a id="adding-a-tv"></a>
+
+### ➕ Adding a TV
 
 TVs running the fork app ≥ 0.2.5 are **discovered automatically** — they show up under
 Settings → Devices & Services as a discovered PiPup device; press *Configure*, optionally set a
@@ -116,7 +126,9 @@ If the TV already has a device from the Android TV Remote or Android Debug Bridg
 address, the PiPup device hangs under it (the remote is preferred). Another one can be picked with the option
 *Parent device (TV)*.
 
-### Options per TV
+<a id="options-per-tv"></a>
+
+### 🎚️ Options per TV
 
 Settings → Devices & Services → PiPup → the gear icon of the TV. The defaults are used when a `pipup.show` call
 leaves the field out; a field in the call always wins.
@@ -143,7 +155,9 @@ leaves the field out; a field in the call always wins.
 | Default icon position / width | left or right; px | left / the app's own |
 | Advanced install | everything over ADB, see below | |
 
-### Advanced install
+<a id="advanced-install"></a>
+
+### 🧰 Advanced install
 
 <a id="built-in-advanced-install-1290"></a>
 
@@ -189,7 +203,9 @@ ADB connection, on a TV with a tested ADB setup. Seen on a TCL (Android 11).
 Network debugging gives shell access to anyone on the LAN who is allowed by the TV, so it is opt-in and
 off by default; the integration does nothing beyond what `install.sh` does.
 
-### App updates
+<a id="app-updates"></a>
+
+### 🔄 App updates
 
 The **PiPup app** update entity follows the app's releases, and **Install** updates the app on the TV. The
 attributes `install_error`, `install_permission` and `pending_confirmation` say why an install did not land.
@@ -292,7 +308,9 @@ Notes:
 - `install.sh` re-applies `SYSTEM_ALERT_WINDOW` and `REQUEST_INSTALL_PACKAGES` after the install, so the
   overlay stays working — an `adb install -r` resets both.
 
-### Permissions on the TV
+<a id="permissions-on-the-tv"></a>
+
+### 🔑 Permissions on the TV
 
 The app needs one permission to show anything: *display over other apps*. Without it the TV accepts every popup
 and shows **nothing**. A reinstall with `adb install -r` resets it. The **Permission problem** sensor then goes
@@ -322,7 +340,9 @@ permission itself, the action fails with the adb command in its message.
 > opening a screen unless it already has that very permission. Open PiPup on the TV and use **Fix** there, or
 > grant it over adb.
 
-## Entities
+<a id="entities"></a>
+
+## 📊 Entities
 
 Each TV is a device with the entities below. Entity IDs follow the name of the TV and of the
 entity, for example `binary_sensor.pipup_living_room_popup`; with Home Assistant in another language the second
@@ -353,13 +373,15 @@ part is translated.
 
 Each overlay is a device of its own, see [Overlays](#overlays).
 
-## Actions
+<a id="actions"></a>
+
+## ⚡ Actions
 
 ### `pipup.show`
 
 Shows a popup on the TVs in the target. Every field is optional.
 
-**Text and time**
+**📝 Text and time**
 
 | Field | What it does |
 |---|---|
@@ -369,7 +391,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `show_progress` | a bar that counts the duration down (app ≥ 0.3.0) |
 | `clock` | a running time for `{clock}` in the title or message (app ≥ 1.1.0): `seconds` (the time now), `running` (`true` counts on, `false` stops) and optionally `max_ahead` (0–60, default 6). The TV counts every second between your updates, at most `max_ahead` past the last one. See [the workout example](#workout-banner-with-a-clock-that-ticks-on-the-tv) |
 
-**Pictures, video and cameras** — one of these per popup. For live cameras see [Camera popups](#camera-popups).
+**📷 Pictures, video and cameras** — one of these per popup. For live cameras see [Camera popups](#camera-popups).
 
 | Field | What it does |
 |---|---|
@@ -387,7 +409,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `buffer_ms` | 100–10000, for `video_url` and `camera_mode: stream`: start after this much buffer, so RTSP runs about 1 s behind instead of 3–4 s (app ≥ 0.31.0) |
 | `software_decoder` | `true` decodes `video_url` and `camera_mode: stream` in software, `false` in the TV's hardware (app ≥ 0.17.2). Left out, the TV's *Video decoder* option decides. Software helps a TV whose hardware decoder is busy (Live TV) or freezes, but costs CPU: use a substream |
 
-**Place and size**
+**📐 Place and size**
 
 | Field | What it does |
 |---|---|
@@ -398,7 +420,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `padding` | px around the content; 20 is the classic look, 0 nearly borderless (app ≥ 0.19.1) |
 | `fullscreen` | cover the whole screen, system bars included (app ≥ 0.29.1). Only matters on tablets and panels |
 
-**Look**
+**🎨 Look**
 
 | Field | What it does |
 |---|---|
@@ -414,7 +436,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `media_full_bleed` | the picture runs to the edges of the popup (app ≥ 0.28.0) |
 | `dismiss_screensaver` | end the screensaver first (app ≥ 0.18.0), default on. `false` leaves it on, and the popup may stay invisible |
 
-**Sound and speech**
+**🔊 Sound and speech**
 
 | Field | What it does |
 |---|---|
@@ -423,7 +445,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 
 Both open an audio path; some Fire TVs then renegotiate HDMI audio for a moment.
 
-**Buttons** (app ≥ 0.3.0)
+**🔘 Buttons** (app ≥ 0.3.0)
 
 | Field | What it does |
 |---|---|
@@ -462,7 +484,9 @@ missing.
 | `pipup.sync` | | reads the TV's state now and sends the webhook again |
 | `pipup.fix_permission` | `permission`: `app` (the overview, default), `next` (the first missing one), `overlay`, `install`, `admin` or `accessibility` | puts that permission screen on the TV (app ≥ 0.8.0). See [Permissions on the TV](#permissions-on-the-tv) |
 
-## Events
+<a id="events"></a>
+
+## 🔔 Events
 
 ### `pipup_button`
 
@@ -502,9 +526,13 @@ triggers:
 
 For most automations a state trigger on an [entity](#entities) is simpler.
 
-## Camera popups
+<a id="camera-popups"></a>
 
-### Which camera route?
+## 📷 Camera popups
+
+<a id="which-camera-route"></a>
+
+### 🧭 Which camera route?
 
 For live camera popups (doorbell, motion) the recommendation is **`whep_url` + `poster_url`**
 (app ≥ 0.25.0), with go2rtc as the source:
@@ -533,7 +561,9 @@ which buffers 2.5 s before it starts, so the popup runs 3–4 s behind the camer
 (app ≥ 0.31.0, ha-pipup ≥ 1.31.0) brings that to about 1–2 s, with clean audio where the WebView's WebRTC
 audio crackles on some boxes (PiPup #79). Meant for RTSP; with HLS the playlist sets the delay.
 
-### Camera wall
+<a id="camera-wall"></a>
+
+### 🎥 Camera wall
 
 `grid` (app ≥ 0.29.0) puts up to nine WHEP streams in one popup. Each tile is a WHEP URL, or a
 mapping with `whep_url`, `label` and `poster_url`. `media_width`/`media_height` size the whole grid
@@ -570,7 +600,9 @@ All tiles must come from the same go2rtc as the first one (go2rtc sends no CORS 
 Every tile is decoded on the TV, so on a small stick use the cameras' substreams. Close the wall with
 `pipup.dismiss` and the same `popup_id`.
 
-## TV control
+<a id="tv-control"></a>
+
+## 🎮 TV control
 
 With app ≥ 0.29.0 every TV gets a **media player** entity, and the actions `pipup.launch_app` and
 `pipup.send_key`. Nothing to grant: it uses the same "display over other apps"
@@ -612,7 +644,9 @@ some apps ignore: Plex did on a TCL. A TV without a session but with a tested AD
 install*: install method ADB, media access or a click list) then gets the key **over ADB**, pressed in the
 app on screen as the remote does. `pipup.send_key` takes the same route for media keys.
 
-### Screen on/off
+<a id="screen-onoff"></a>
+
+### 🌙 Screen on/off
 
 The **Screen** switch needs app ≥ 0.7.0. Turning the TV *on* works out of the box. Turning it *off*
 is something no sideloaded app may do on its own, so grant one of the two routes once per TV — the
@@ -632,7 +666,9 @@ Because the app derives the screen state from `PowerManager.isInteractive`, whic
 a fresh wake, the switch trusts its own last command for up to 20 seconds and schedules an extra
 refresh — so it does not visibly bounce back after you flip it.
 
-### The remote's other buttons
+<a id="the-remotes-other-buttons"></a>
+
+### 🔘 The remote's other buttons
 
 <a id="the-remotes-other-buttons-210"></a>
 
@@ -685,7 +721,9 @@ player shows `media_subtitle`, `media_description`, `media_album_artist`, `media
 subtitle, the season and episode as disc and track number); they are not yet mapped to series, season
 and episode.
 
-### What is playing, and seek
+<a id="what-is-playing-and-seek"></a>
+
+### 🎬 What is playing, and seek
 
 <a id="what-is-playing-seek-and-click-app--100"></a>
 
@@ -721,7 +759,9 @@ adb shell cmd notification disallow_listener nl.rogro82.pipup/nl.rogro82.pipup.M
     offset: -10               # back ten seconds; or position: 2472 (seconds from the start)
 ```
 
-### Press a button in an app (click)
+<a id="press-a-button-in-an-app-click"></a>
+
+### 👆 Press a button in an app (click)
 
 A separate accessibility service, **PiPup control**, presses a view
 by its resource ID or Compose test tag — for example Plex's Watch/Resume button, `action-button-watch`,
@@ -794,7 +834,9 @@ The app answers **403** for an app that is not on the list, **404** when the vie
 control is off, or for a tap: when this device cannot tap or may not yet (see above); the action shows that message. To check the set-up: the media player's attributes
 `media_access`, `click_service` and `click_packages`.
 
-### The app in front and a picture of the screen
+<a id="the-app-in-front-and-a-picture-of-the-screen"></a>
+
+### 🖼️ The app in front and a picture of the screen
 
 <a id="the-app-in-front-and-a-picture-of-the-screen-app--100"></a>
 
@@ -859,7 +901,9 @@ media player's picture while nothing with artwork plays (the launcher, live TV, 
 It shows what is on the screen to anyone who can use the camera in Home Assistant, and the token and the
 picture travel over plain HTTP between Home Assistant and the TV. Leave it off on a TV where that matters.
 
-## Overlays
+<a id="overlays"></a>
+
+## 🪟 Overlays
 
 An overlay is a web page pinned over the TV picture, switched from a dashboard. A TV can have
 several (an agenda column, a score strip).
@@ -892,7 +936,9 @@ The settings of an overlay, each an entity on its device:
 | **Animation**, **Sound**, **Muted** | how it opens, a chime, and the sound of the page itself |
 | **Redraw on top** | where a changed overlay comes back |
 
-## Blueprints
+<a id="blueprints"></a>
+
+## 🧩 Blueprints
 
 Two blueprints ship with the integration. Import them with the buttons, or paste the URL under
 *Settings → Automations & scenes → Blueprints → Import blueprint*.
@@ -961,7 +1007,9 @@ below* (3 W) for *Done after* (5 min) shows the card. Give it a toggle helper (`
 own: that remembers "running" across a Home Assistant restart, and a 5-minute check catches a finish
 whose quiet period was interrupted by one. Optional: only show the card when a TV screen is on.
 
-## Examples
+<a id="examples"></a>
+
+## 💡 Examples
 
 Real-world recipes from the household this integration was built for. All popup styling
 (position, colors, size) falls back to the per-device defaults, so the calls stay short.
@@ -1308,7 +1356,9 @@ with it you can test for `playing` and leave a TV alone that just shows its home
 missed (Home Assistant restarting at 21:00), add a `homeassistant: start` trigger with a time
 condition between 21:00 and 21:15.
 
-## Troubleshooting
+<a id="troubleshooting"></a>
+
+## 🩺 Troubleshooting
 
 - **"unsupported_version" while adding** — the TV runs the original PiPup; sideload the
   [fork APK](https://github.com/mhoogenbosch/PiPup/releases) first.
@@ -1341,7 +1391,9 @@ condition between 21:00 and 21:15.
   the options, the TV's last state and the app's own permission diagnosis; the webhook and the screenshot token
   are left out. It does show the TV's name and address and the URLs of your overlay pages.
 
-## Device notes: TCL Google TV needs a keep-alive automation
+<a id="device-notes-tcl-google-tv-needs-a-keep-alive-automation"></a>
+
+## 📝 Device notes: TCL Google TV needs a keep-alive automation
 
 On TCL Google TV sets, PiPup does not stay up by itself. TCL runs a vendor guard
 (`com.tcl.guard`) that both **kills** and **freezes** background apps, so sooner or later the TV
@@ -1427,7 +1479,9 @@ Notes from running this in practice:
 - If you monitor port 7979 externally (e.g. Uptime Kuma), that sensor is a good extra trigger,
   because it detects a dead server slightly sooner than the coordinator does.
 
-## Security
+<a id="security"></a>
+
+## 🔒 Security
 
 PiPup runs an **unauthenticated** HTTP server on each TV, so any device on the network can show
 popups (including arbitrary JavaScript via a `web` popup). Keep PiPup TVs on a **trusted network
@@ -1449,7 +1503,9 @@ showed, and a `button` that was not on that popup is rejected. Traffic to the TV
 the token can still be sniffed within its short window on an untrusted network — another reason to
 keep these devices on a segment you control.
 
-## Upgrading
+<a id="upgrading"></a>
+
+## ⬆️ Upgrading
 
 ### Upgrading to 2.2.0
 
@@ -1479,12 +1535,16 @@ What happens when you update:
 A `pipup.dismiss` *without* `popup_id` used to remove whatever was on screen. Since 1.22.0 (app 0.24.0) it only
 removes a popup that was shown **without** an id. Pass the same `popup_id` as in `pipup.show`, or `all: true`.
 
-## Removing a TV
+<a id="removing-a-tv"></a>
+
+## 🗑️ Removing a TV
 
 Remove the entry under Settings → Devices & Services. Its options and overlays go with it. The app stays on the
 TV; add the TV again and popups work at once, with default options.
 
-## Built on ha-pipup
+<a id="built-on-ha-pipup"></a>
+
+## 🏗️ Built on ha-pipup
 
 Projects by others that use ha-pipup's public actions and events:
 
@@ -1494,18 +1554,24 @@ Projects by others that use ha-pipup's public actions and events:
 
 Built something on ha-pipup? Open an issue and it can go on this list.
 
-## Credits
+<a id="credits"></a>
+
+## 🙏 Credits
 
 [David Bebawy (davbebawy)](https://github.com/davbebawy) built push instead of poll, overlays, several popups at
 once, see-through popups and the update source option (1.22.0); [andrewm1205](https://github.com/andrewm1205)
 added the top and bottom center positions (1.19.0); [pelkiegr](https://github.com/pelkiegr) the camera popup look
 and the button style.
 
-## License
+<a id="license"></a>
+
+## 📄 License
 
 [MIT](LICENSE).
 
-## Changelog
+<a id="changelog"></a>
+
+## 📜 Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) — every version also has a
 [GitHub release](https://github.com/mhoogenbosch/ha-pipup/releases) with the full story in English and
