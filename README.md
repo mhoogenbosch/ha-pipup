@@ -52,12 +52,11 @@ Home Assistant 2026.9 or newer.
 
 **2. The integration, from the Marketplace (recommended)**
 
-1. Settings → Marketplace → **Add from link** (upper right). The Marketplace asks you to connect GitHub for this.
-2. Enter `https://github.com/mhoogenbosch/ha-pipup` and select **Add**
-3. Open "PiPup", install it and restart Home Assistant
+1. Settings → Marketplace, and search for **PiPup**
+2. Open it, install it and restart Home Assistant
 
 The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is part of Home Assistant since 2026.11
-and replaces HACS. On an older version: HACS → ⋮ → Custom repositories, with the same address as *Integration*.
+and replaces HACS. On an older version, search for PiPup in HACS.
 
 **Or by hand:** copy `custom_components/pipup` to your `custom_components/` and restart Home Assistant.
 
