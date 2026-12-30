@@ -16,6 +16,7 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 - README: a new layout, with a quick start, contents, and tables for the options per TV, the entities, every
   `pipup.show` field, the other actions and both events. *Advanced install* and *Automatic updates* moved from
   *Known limitations* to *Configuration*. Old links keep working.
+- README: install from the Marketplace, which replaces HACS since Home Assistant 2026.11.
 - README fixes: the TCL keep-alive example used `binary_sensor.…_reachable` (it is `…_connectivity`) and the
   `install.sh` example `update.…_app` (it is `…_pipup_app`), so a copy of them never ran; the bedtime example did
   nothing on a TV with media session access; `device_id` in `pipup_button` is the app's own id, not Home

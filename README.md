@@ -1,7 +1,5 @@
 # PiPup — Home Assistant integration
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
-
 Show popups on Android TV and Fire TV from Home Assistant: a message, the doorbell camera, buttons for the
 remote, **for as long as you want**. And use the TV in return: start apps, press keys, see what is playing.
 
@@ -48,11 +46,14 @@ Home Assistant 2026.9 or newer.
 **1. The app on the TV.** Install the [PiPup app](https://github.com/mhoogenbosch/PiPup#install) with the
 `install.sh` or `install.ps1` from its release; that also gives the app permission to draw over other apps.
 
-**2. The integration, with HACS (recommended)**
+**2. The integration, from the Marketplace (recommended)**
 
-1. HACS → ⋮ → Custom repositories
-2. Add `https://github.com/mhoogenbosch/ha-pipup` as *Integration*
-3. Install "PiPup" and restart Home Assistant
+1. Settings → Marketplace → **Add from link** (upper right). The Marketplace asks you to connect GitHub for this.
+2. Enter `https://github.com/mhoogenbosch/ha-pipup` and select **Add**
+3. Open "PiPup", install it and restart Home Assistant
+
+The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is part of Home Assistant since 2026.11
+and replaces HACS. On an older version: HACS → ⋮ → Custom repositories, with the same address as *Integration*.
 
 **Or by hand:** copy `custom_components/pipup` to your `custom_components/` and restart Home Assistant.
 
