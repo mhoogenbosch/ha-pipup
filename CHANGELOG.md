@@ -13,6 +13,13 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
   by @Ltek (#73).
 - README: how to follow the app in front without polling, and the events that were missing from the
   `pipup_event` list, such as `foreground` and `media` (#75).
+- README: a new layout, with a quick start, contents, and tables for the options per TV, the entities, every
+  `pipup.show` field, the other actions and both events. *Advanced install* and *Automatic updates* moved from
+  *Known limitations* to *Configuration*. Old links keep working.
+- README fixes: the TCL keep-alive example used `binary_sensor.…_reachable` (it is `…_connectivity`) and the
+  `install.sh` example `update.…_app` (it is `…_pipup_app`), so a copy of them never ran; the bedtime example did
+  nothing on a TV with media session access; `device_id` in `pipup_button` is the app's own id, not Home
+  Assistant's; removing a TV also removes its options and overlays.
 
 ## [v2.2.0] — 2026-12-12 (buttons that keep the popup open, up to six buttons, ADB with PiPup's own key; with app 1.2.0)
 The stable release of 2.2.0b1 and 2.2.0b2 (below). Goes with app 1.2.0, which ha-pipup offers as an update
