@@ -11,6 +11,8 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 ### Docs
 - README: a *Built on ha-pipup* list, starting with [Easy Alerts TV](https://github.com/Ltek/easy-alerts-tv)
   by @Ltek (#73).
+- README: how to follow the app in front without polling, and the events that were missing from the
+  `pipup_event` list, such as `foreground` and `media` (#75).
 
 ## [v2.2.0] — 2026-12-12 (buttons that keep the popup open, up to six buttons, ADB with PiPup's own key; with app 1.2.0)
 The stable release of 2.2.0b1 and 2.2.0b2 (below). Goes with app 1.2.0, which ha-pipup offers as an update

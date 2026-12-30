@@ -203,7 +203,7 @@ once, to grant access (or for installs and waking where you switch that on); it 
   milliseconds instead of at the next 15 s poll. A 60 s heartbeat poll remains, because a TV that
   falls asleep or drops off the network cannot push that. Each push also fires a **`pipup_event`**
   event: `event` (`popup_shown`, `popup_replaced`, `popup_removed`, `started`, `screen_on`,
-  `screen_off`, `permissions`, `settings`), `reason` (for a removal: `expired`, `cancelled`,
+  `screen_off`, `foreground`, `media`, `volume_changed`, `control`, `permissions`, `settings`), `reason` (for a removal: `expired`, `cancelled`,
   `button`, `back`, `watchdog`), `popup_id`, `shown_id`, `removed_id`, `replaced_id`, `popup_ids`,
   `device_id` (the HA device), `pipup_id` and `device_name`. An older app keeps the timed poll.
   The push needs an internal Home Assistant URL the TV can reach (Settings → System → Network).
@@ -517,6 +517,23 @@ plays: the launcher, a menu, an app without a media session. On the media player
   is active.
 
 That makes automations on "which app is open" possible without the Android Debug Bridge integration.
+While the screen is on, the app notices another app within about 5 seconds and pushes it at once, as a
+`pipup_event` with `event: foreground`; `source` changes with it, so no polling is needed:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room_tv   # the PiPup media player
+    attribute: source
+actions:
+  - action: logbook.log
+    data:
+      name: TV
+      message: "now shows {{ trigger.to_state.attributes.source }}"
+```
+
+App 1.5.0 can also ask for usage access on the TV itself: open PiPup and press **Fix**, on a TV that has a
+settings screen for it.
 The app reads package names and times only, nothing of what is on the screen. By hand:
 `adb shell appops set nl.rogro82.pipup GET_USAGE_STATS allow`, or `install.sh --apps`.
 
