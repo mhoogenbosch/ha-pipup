@@ -8,6 +8,9 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+
+## [v2.3.0b3] — 2026-12-31 (test release: options that read well on a phone)
+A **prerelease**, on top of 2.3.0b2 (below).
 ### Fixed
 - The options of a TV read better on a phone: long labels ran through the text in the field. The labels are short
   now, with the explanation below the field.
