@@ -144,7 +144,7 @@ leaves the field out; a field in the call always wins.
 | Default duration | seconds; 0 = until dismissed | 30 |
 | Mute audio by default | sound in a popup can freeze the picture on some TVs | on |
 | Default notification sound | `default` = built-in chime, or a URL | none |
-| End the screensaver before showing a popup | several Android versions draw the screensaver over popups | on |
+| End the screensaver before a popup | several Android versions draw the screensaver over popups | on |
 | Default button text size | sp; 0 = the classic look | 0 |
 | Default popup width | px; 0 = follows the content | 0 |
 | Default popup animation / stacking | see [`animation` and `stack`](#pipupshow) | none |
