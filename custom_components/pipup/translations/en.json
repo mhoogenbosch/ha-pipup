@@ -107,6 +107,7 @@
               "foreground_app": "The app in front (usage access)",
               "watch_next": "Watch Next (TV listings)",
               "screenshot": "A picture of the screen",
+              "watch_keys": "Watched TV values",
               "sleep_over_adb": "Turn off with the sleep key over ADB"
             },
             "data_description": {
@@ -119,6 +120,7 @@
               "foreground_app": "Lets PiPup report which app is on screen, also when nothing plays (the launcher, a menu): the media player's source, and its app when no media session is active. Granted over ADB when you save. PiPup reads package names and times only, nothing of what is on the screen. App 1.0.0 or newer.",
               "watch_next": "Lets PiPup read what an app put on the launcher's Continue watching / Up next row, so the media player shows a title, episode and poster for an app without a media session (Plex). Needs The app in front too. Granted over ADB when you save. App 1.1.0 or newer.",
               "screenshot": "Adds a camera with what is on the TV's screen, and shows the screen as the media player's picture while nothing with artwork plays. Saving makes a token, sends it to the app over ADB and switches on PiPup's control service (which takes the picture). The app answers only a request with that token, one picture per request; protected video (Netflix and such) comes out black. Android 11 or newer, app 1.0.0 or newer. Off: clears the token on the TV.",
+              "watch_keys": "System properties and settings keys of the TV to follow, separated by commas, e.g. prop:sys.tcl.inputid,system:recent_play_channel_id. Each becomes a sensor that changes at once. PiPup shows these values to anyone on your network, so the list is set over ADB when you save. Empty: off.",
               "sleep_over_adb": "Turning the TV off (the media player and the screen switch) sends KEYCODE_SLEEP over ADB, as the remote's power button does, instead of the app's own route (device admin). On some TVs (TCL) the app's route is a deep sleep that only the physical remote wakes from. Needs ADB set up on this TV (install method ADB, or one of the ADB switches above).",
               "adb_regrant": "When the app reports a permission missing (every reinstall resets them), set it back over ADB: overlay, install, TCL auto-start, and the accessibility service if it was on. At most once per 10 minutes. Tests the connection when you save."
             }
@@ -138,6 +140,8 @@
       "auto_update_needs_adb": "On this TV the app's own update needs a press on the remote, so automatic updates need the install method Auto or ADB.",
       "beta_needs_adb": "Beta versions need the install method ADB (or Auto where that means ADB) on this TV: the app's own update only knows releases.",
       "invalid_click_packages": "Use package names separated by commas, e.g. com.plexapp.android,com.google.android.youtube.tv.",
+      "invalid_watch_keys": "Use prop:, system:, secure: or global: with a name, separated by commas, at most 32. Example: prop:sys.tcl.inputid.",
+      "watch_keys_needs_app": "Not saved: this version of the PiPup app cannot follow TV values. Update the app first, then fill in the list.",
       "media_click_needs_app": "Not saved: media session access and clicking need PiPup app 1.0.0 or newer on this TV. Update the app first, then switch these on.",
       "adb_grant_failed": "ADB connected, but the TV did not accept the change. The log has the TV's answer.",
       "foreground_screen_needs_app": "Not saved: the app in front and the picture of the screen need PiPup app 1.0.0 or newer on this TV. Update the app first (for a test version: switch on Beta versions of the app, save, and press Install on the update entity), then switch these on.",

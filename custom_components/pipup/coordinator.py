@@ -87,6 +87,12 @@ REGRANT_AUTH_TIMEOUT = 5.0
 REGRANT_KEYS = ("overlay", "installPackages", "autoStart")
 
 
+def watch_keys(data: Mapping[str, Any] | None) -> list[str] | None:
+    """The TV values the app follows (PiPup #119); None when it cannot."""
+    watch = (data or {}).get("watch")
+    return list(watch.get("keys") or []) if isinstance(watch, dict) else None
+
+
 def regrant_options(options: Mapping[str, Any]) -> tuple[Any, ...]:
     """The options a heal depends on: a change starts it over."""
     return options.get(CONF_ADB_REGRANT), options.get(CONF_ADB_PORT)
@@ -157,6 +163,8 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._setting_up_push = False
         # update source the entities were built with; a change reloads the entry
         self.applied_update_source: str | None = None
+        # the watched TV values the sensors were built with; another list reloads the entry
+        self.applied_watch: list[str] | None = None  # None until setup is done
         # event/reason/removedId/replacedId of the last push, read by the overlays
         # to say why their popup left the screen
         self.last_event: dict[str, Any] = {}
@@ -223,6 +231,7 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return self.data
         self.online = True
         self._note_other_app(OTHER_APP_VARIANT if is_variant(data) else None)
+        self._check_watch(data)
         # Every next request tells the app whether Home Assistant installs its updates
         # (app >= 0.30.1 then skips its own Install popup, PiPup #76). Read live, so an
         # options change counts from the next poll without a reload.
@@ -394,9 +403,13 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         extra = {
             k: data.pop(k, None)
-            for k in ("event", "reason", "shownId", "removedId", "replacedId")
+            for k in (
+                "event", "reason", "shownId", "removedId", "replacedId",
+                "key", "old", "new",  # watch (PiPup #119)
+            )
         }
         self.online = True
+        self._check_watch(data)
         self._check_overlay_permission(data)
         self._check_grants(data)
         self._sync_sw_version(data)
@@ -426,8 +439,21 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "device_id": device.id if device else None,
                 "pipup_id": data.get("id"),
                 "device_name": data.get("name"),
+                **(
+                    {k: extra[k] for k in ("key", "old", "new")}
+                    if extra["event"] == "watch"
+                    else {}
+                ),
             },
         )
+
+    def _check_watch(self, data: dict[str, Any]) -> None:
+        """Another list of watched TV values, from the options or set by hand: rebuild the sensors."""
+        keys = watch_keys(data)
+        if self.applied_watch is None or keys is None or keys == self.applied_watch:
+            return
+        self.applied_watch = keys
+        self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     def _note_other_app(self, kind: str | None) -> None:
         """Raise a repair when another PiPup app answers, clear it when ours does (2.3.0b1).

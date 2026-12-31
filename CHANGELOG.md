@@ -8,6 +8,10 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Added
+- **TV values as sensors** (PiPup #119): an option in Advanced install with system properties and settings keys of
+  the TV to follow, such as the HDMI input or the antenna channel of a TCL. Each is a sensor that changes by push,
+  and `pipup_event` fires with `event: watch`. The list goes to the app over ADB; empty (off) until you fill it in.
 ### Documentation
 - Troubleshooting: what to do when the TV never asks *Allow USB debugging?* (PiPup #119, found by @davbebawy).
 

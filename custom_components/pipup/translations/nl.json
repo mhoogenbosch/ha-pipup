@@ -107,6 +107,7 @@
               "foreground_app": "De app op het scherm (gebruikstoegang)",
               "watch_next": "Watch Next (tv-gidsgegevens)",
               "screenshot": "Een afbeelding van het scherm",
+              "watch_keys": "Gevolgde tv-waarden",
               "sleep_over_adb": "Uitzetten met de slaaptoets via ADB"
             },
             "data_description": {
@@ -119,6 +120,7 @@
               "foreground_app": "Laat PiPup melden welke app op het scherm staat, ook als er niets speelt (de launcher, een menu): de bron van de mediaspeler, en zijn app als er geen mediasessie actief is. Wordt bij opslaan via ADB gegeven. PiPup leest alleen pakketnamen en tijden, niets van wat er op het scherm staat. App 1.0.0 of nieuwer.",
               "watch_next": "Laat PiPup lezen wat een app op de rij Verder kijken / Hierna van de launcher zette, zodat de mediaspeler een titel, aflevering en poster toont voor een app zonder mediasessie (Plex). Vereist ook De app op het scherm. Wordt bij opslaan via ADB gegeven. App 1.1.0 of nieuwer.",
               "screenshot": "Voegt een camera toe met wat er op het tv-scherm staat, en toont het scherm als afbeelding van de mediaspeler zolang er niets met artwork speelt. Opslaan maakt een token, stuurt dat via ADB naar de app en zet de bedieningsdienst van PiPup aan (die de afbeelding maakt). De app antwoordt alleen op een verzoek met dat token, één afbeelding per verzoek; beveiligde video (Netflix en dergelijke) komt er zwart uit. Android 11 of nieuwer, app 1.0.0 of nieuwer. Uit: wist het token op de tv.",
+              "watch_keys": "Systeemeigenschappen en instellingen van de tv om te volgen, gescheiden door komma's, bijv. prop:sys.tcl.inputid,system:recent_play_channel_id. Elk wordt een sensor die meteen meeverandert. PiPup toont deze waarden aan iedereen op je netwerk, dus de lijst wordt bij opslaan via ADB gezet. Leeg: uit.",
               "sleep_over_adb": "Uitzetten (de mediaspeler en de schermschakelaar) stuurt KEYCODE_SLEEP via ADB, zoals de aan/uit-knop van de afstandsbediening, in plaats van de eigen route van de app (apparaatbeheer). Op sommige tv's (TCL) is de route van de app een diepe slaap waar alleen de echte afstandsbediening hem uit wekt. Vereist ADB op deze tv (installatiemethode ADB, of een van de ADB-schakelaars hierboven).",
               "adb_regrant": "Als de app meldt dat een recht ontbreekt (elke herinstallatie zet ze terug), zet het via ADB terug: overlay, installeren, TCL auto-start, en de toegankelijkheidsdienst als die aan stond. Hooguit eens per 10 minuten. Test de verbinding bij opslaan."
             }
@@ -138,6 +140,8 @@
       "auto_update_needs_adb": "Op deze tv vraagt de eigen update van de app om een druk op de afstandsbediening, dus automatische updates vereisen installatiemethode Automatisch of ADB.",
       "beta_needs_adb": "Bèta-versies vereisen op deze tv installatiemethode ADB (of Automatisch waar dat ADB betekent): de eigen update van de app kent alleen releases.",
       "invalid_click_packages": "Gebruik pakketnamen gescheiden door komma's, bijv. com.plexapp.android,com.google.android.youtube.tv.",
+      "invalid_watch_keys": "Gebruik prop:, system:, secure: of global: met een naam, gescheiden door komma's, hooguit 32. Voorbeeld: prop:sys.tcl.inputid.",
+      "watch_keys_needs_app": "Niet opgeslagen: deze versie van de PiPup-app kan geen tv-waarden volgen. Werk eerst de app bij en vul de lijst daarna in.",
       "media_click_needs_app": "Niet opgeslagen: toegang tot de mediasessie en klikken vereisen PiPup-app 1.0.0 of nieuwer op deze tv. Werk eerst de app bij en zet dit daarna aan.",
       "adb_grant_failed": "ADB is verbonden, maar de tv nam de wijziging niet aan. Het logboek bevat het antwoord van de tv.",
       "foreground_screen_needs_app": "Niet opgeslagen: de app op het scherm en de afbeelding van het scherm vereisen PiPup-app 1.0.0 of nieuwer op deze tv. Werk eerst de app bij (voor een testversie: zet Bèta-versies van de app aan, sla op en druk op Installeren bij de update-entiteit) en zet dit daarna aan.",
