@@ -8,6 +8,8 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Documentation
+- Troubleshooting: what to do when the TV never asks *Allow USB debugging?* (PiPup #119, found by @davbebawy).
 
 ## [v2.3.0b3] — 2026-12-31 (test release: options that read well on a phone)
 A **prerelease**, on top of 2.3.0b2 (below).

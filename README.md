@@ -1434,6 +1434,9 @@ condition between 21:00 and 21:15.
 - **Popup does not appear at all**, while the action reports no error — the overlay permission is missing;
   the **Permission problem** sensor is on. See [Permissions on the TV](#permissions-on-the-tv), or grant it
   over adb: `adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`.
+- **The TV never asks *Allow USB debugging?*** — an earlier prompt that nobody answered can still be open behind
+  another app, such as live TV, and Android skips new ones until then (logcat: `prompt currently pending, skipping`).
+  Close the app in front, answer the old prompt, then try again; if there is still nothing, restart the TV.
 - **A popup never goes away** — it was shown with `duration: 0` and a `popup_id`, and `pipup.dismiss` was
   called without that id. Pass the same `popup_id`, or `all: true`.
 - **No `pipup_event`, entities follow only every 15 s** — the TV cannot reach Home Assistant's internal URL.
