@@ -8,8 +8,11 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+
+## [v2.3.0b2] — 2026-12-31 (test release: lost permissions set back over ADB, popups that let touches through)
+A **prerelease**, on top of 2.3.0b1 (below). Both additions are by @davbebawy. Nothing changes until you use them.
 ### Added
-- **`touch` on `pipup.show`** and a **Takes touches** switch on every overlay *(an app with `touch`)*: `false` or
+- **`touch` on `pipup.show`** and a **Takes touches** switch on every overlay *(app ≥ 1.6.0-beta.1)*: `false` or
   off lets touches through to the app behind the popup, for tablets and panels; on Android 12+ the popup is then
   slightly see-through. Left as they are, nothing changes.
 - **Lost permissions set back over ADB**: option in Advanced install (off by default). When the app reports a lost
@@ -18,6 +21,7 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
   during an app update. When they keep disappearing it stops and raises a repair. `last_regrant`
   in diagnostics.
 ### Fixed
+- The repair and error texts about permissions showed a literal `\n\n` instead of a line break (PiPup #126, @Nazze).
 - The accessibility write after an install over ADB is read back and repeated once: on a TCL the first one
   may not stick.
 - Settings read and written over ADB, such as the accessibility services, are those of the main profile

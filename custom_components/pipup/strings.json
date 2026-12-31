@@ -680,7 +680,7 @@
         },
         "touch": {
           "name": "Takes touches",
-          "description": "For tablets and panels. Off: touches go to the app behind the popup. Empty: the popup takes them (Android 8+). On Android 12+ a popup that lets them through is slightly see-through. A popup with buttons always takes touches. Needs an app that knows this field; an older one ignores it."
+          "description": "For tablets and panels. Off: touches go to the app behind the popup. Empty: the popup takes them (Android 8+). On Android 12+ a popup that lets them through is slightly see-through. A popup with buttons always takes touches. Needs app 1.6.0-beta.1 or newer; an older one ignores it."
         }
       }
     },
@@ -816,11 +816,11 @@
         "step": {
           "confirm": {
             "title": "Show the permission screen on the TV",
-            "description": "Press Submit and PiPup opens the overlay permission screen on {name}. Switch to the TV and turn the permission on with the remote — Home Assistant cannot do that part; it is a system screen.\\n\\nThe warning disappears by itself once the TV reports the permission."
+            "description": "Press Submit and PiPup opens the overlay permission screen on {name}. Switch to the TV and turn the permission on with the remote — Home Assistant cannot do that part; it is a system screen.\n\nThe warning disappears by itself once the TV reports the permission."
           }
         },
         "abort": {
-          "use_adb": "This TV has no screen for that permission (Fire TV, for instance, answers with a placeholder that does nothing). Grant it over adb instead:\\n\\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
+          "use_adb": "This TV has no screen for that permission (Fire TV, for instance, answers with a placeholder that does nothing). Grant it over adb instead:\n\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
           "cannot_connect": "The TV did not answer. Try again when it is reachable.",
           "not_loaded": "This PiPup device is not loaded right now."
         }

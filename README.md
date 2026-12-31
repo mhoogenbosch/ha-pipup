@@ -170,6 +170,7 @@ for what you switch on here.
 |---|---|---|
 | Install method | **App self-update** (as before) / **Auto** (app on Android 12+, ADB below) / **ADB** | App self-update |
 | ADB port | the TV's network-debugging port | 5555 |
+| Set lost permissions back over ADB | on / off, see [Lost permissions](#lost-permissions-set-back-over-adb) (2.3.0b2) | off |
 | Automatic updates | on / off, see [Automatic updates](#automatic-updates) | off |
 | Beta versions of the app | on / off, see [Beta versions](#beta-versions-of-the-app); needs the ADB install | off |
 | Quiet window from / until | local time; may cross midnight, and the same start and end = all day | 03:00–05:00 |
@@ -336,6 +337,12 @@ The app needs one permission to show anything: *display over other apps*. Withou
 and shows **nothing**. A reinstall with `adb install -r` resets it. The **Permission problem** sensor then goes
 on and Home Assistant raises a **repair**.
 
+> [!NOTE]
+> **Google TV kids profiles on a TCL:** switching to a kids profile takes the permissions away from PiPup, and they
+> do not come back in the main profile (seen on a TCL 55C7K, Android 14). Let the integration
+> [set them back over ADB](#lost-permissions-set-back-over-adb). Popups probably do not show in the kids profile
+> itself.
+
 | Permission | For | Where to give it |
 |---|---|---|
 | Display over other apps (overlay) | every popup, starting apps | PiPup on the TV → **Fix**, or ADB |
@@ -468,7 +475,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `popup_width` | a fixed width in px, padding included; the text wraps (app ≥ 1.1.0). Media keeps its own size, so give at least that width. `0` = follow the content |
 | `padding` | px around the content; 20 is the classic look, 0 nearly borderless (app ≥ 0.19.1) |
 | `fullscreen` | cover the whole screen, system bars included (app ≥ 0.29.1). Only matters on tablets and panels |
-| `touch` | `false` lets touches through to the app behind the popup, for tablets and panels. On Android 12+ the popup is then slightly see-through. Unset, a popup takes them (Android 8+). A popup with buttons always takes them (needs an app with `touch`) |
+| `touch` | `false` lets touches through to the app behind the popup, for tablets and panels. On Android 12+ the popup is then slightly see-through. Unset, a popup takes them (Android 8+). A popup with buttons always takes them (app ≥ 1.6.0-beta.1) |
 
 **🎨 Look**
 
@@ -984,7 +991,7 @@ The settings of an overlay, each an entity on its device:
 | **Padding**, **Corner radius**, **Border width**, **Border color** | the frame, in px and `#RRGGBB` |
 | **Background color**, **Background opacity**, **Page opacity**, **Transparent** | how much of the TV picture shows through |
 | **Animation**, **Sound**, **Muted** | how it opens, a chime, and the sound of the page itself |
-| **Takes touches** | off = touches go to the app behind the overlay, for tablets and panels; on Android 12+ it is then slightly see-through (needs an app with `touch`) |
+| **Takes touches** | off = touches go to the app behind the overlay, for tablets and panels; on Android 12+ it is then slightly see-through (app ≥ 1.6.0-beta.1) |
 | **Redraw on top** | where a changed overlay comes back |
 
 <a id="blueprints"></a>

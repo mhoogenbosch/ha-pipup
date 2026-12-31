@@ -175,3 +175,29 @@ def test_texts_exist_in_every_language() -> None:
         issues = json.loads((root / name).read_text(encoding="utf-8"))["issues"]
         for key in ("other_app", "other_app_variant"):
             assert "{name}" in issues[key]["title"] and "{host}" in issues[key]["description"]
+
+
+def test_no_literal_line_breaks_in_texts() -> None:
+    """PiPup #126: a repair showed "\\n\\n" as text."""
+    root = Path(__file__).parent.parent / "custom_components" / "pipup"
+    for name in ("strings.json", "translations/en.json", "translations/nl.json"):
+        assert "\\\\n" not in (root / name).read_text(encoding="utf-8"), name
+
+
+async def test_no_regrant_for_another_app(hass: HomeAssistant) -> None:
+    """2.3.0b2: another PiPup app's permissions are not ours to set."""
+    entry = _entry(hass)
+    with patch(STATE, AsyncMock(return_value=dict(OURS))):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, "adb_regrant": True}
+        )
+        await hass.async_block_till_done()
+        coordinator = entry.runtime_data
+        with patch.object(coordinator, "_async_regrant", AsyncMock()) as regrant:
+            coordinator._check_grants({**VARIANT, "permissions": {"overlay": False}})
+            await hass.async_block_till_done()
+            regrant.assert_not_called()
+            coordinator._check_grants({**OURS, "permissions": {"overlay": False}})
+            await hass.async_block_till_done()
+            regrant.assert_called_once()

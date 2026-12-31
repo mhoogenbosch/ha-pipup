@@ -680,7 +680,7 @@
         },
         "touch": {
           "name": "Neemt aanrakingen aan",
-          "description": "Voor tablets en panelen. Uit: aanrakingen gaan naar de app achter de popup. Leeg: de popup neemt ze aan (Android 8+). Op Android 12+ is een popup die ze doorlaat licht doorschijnend. Een popup met knoppen neemt aanrakingen altijd aan. Vereist een app die dit veld kent; een oudere negeert het."
+          "description": "Voor tablets en panelen. Uit: aanrakingen gaan naar de app achter de popup. Leeg: de popup neemt ze aan (Android 8+). Op Android 12+ is een popup die ze doorlaat licht doorschijnend. Een popup met knoppen neemt aanrakingen altijd aan. Vereist app 1.6.0-beta.1 of nieuwer; een oudere negeert het."
         }
       }
     },
@@ -816,11 +816,11 @@
         "step": {
           "confirm": {
             "title": "Permissiescherm op de tv tonen",
-            "description": "Druk op Verzenden en PiPup opent het overlay-permissiescherm op {name}. Pak daarna de afstandsbediening en zet de permissie aan — dat deel kan Home Assistant niet doen, het is een systeemscherm.\\n\\nDe melding verdwijnt vanzelf zodra de tv de permissie meldt."
+            "description": "Druk op Verzenden en PiPup opent het overlay-permissiescherm op {name}. Pak daarna de afstandsbediening en zet de permissie aan — dat deel kan Home Assistant niet doen, het is een systeemscherm.\n\nDe melding verdwijnt vanzelf zodra de tv de permissie meldt."
           }
         },
         "abort": {
-          "use_adb": "Deze tv heeft geen scherm voor die permissie (Fire TV antwoordt bijvoorbeeld met een lege placeholder). Ken 'm toe via adb:\\n\\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
+          "use_adb": "Deze tv heeft geen scherm voor die permissie (Fire TV antwoordt bijvoorbeeld met een lege placeholder). Ken 'm toe via adb:\n\n`adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`",
           "cannot_connect": "De tv antwoordde niet. Probeer het opnieuw als hij bereikbaar is.",
           "not_loaded": "Dit PiPup-apparaat is nu niet geladen."
         }

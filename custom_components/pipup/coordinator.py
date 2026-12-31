@@ -751,8 +751,8 @@ class PiPupCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._accessibility_unfinished = False
             elif permissions.get("accessibility") is False and not missing and not installing:
                 self._accessibility_was_on = False  # switched off by hand: leave it off
-        if not self.config_entry.options.get(CONF_ADB_REGRANT):
-            return
+        if not self.config_entry.options.get(CONF_ADB_REGRANT) or is_variant(data):
+            return  # off, or another PiPup app: its permissions are not ours to set
         if "accessibility" in missing:
             # lost with another grant: a loss until the app reports it on, also when the
             # other grant comes back first (a heal under way, an install that breaks off)
