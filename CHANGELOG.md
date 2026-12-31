@@ -8,6 +8,21 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+
+## [v2.3.0b1] — 2026-12-30 (test release: a repair for another PiPup app, permissions for the main profile)
+A **prerelease**. Works with every app version 2.2.0 worked with; app 1.5.1-beta.1 makes the check certain.
+### Added
+- **A repair when the TV runs another PiPup app**: the original or another version of it, which share the name and
+  the port. Before, a TV whose app was replaced only showed as not connected. A version that answers in our format
+  gets a milder repair that can be ignored. See [Another PiPup app on the TV](README.md#another-pipup-app-on-the-tv).
+### Changed
+- No app updates are offered for such another version: Android refuses ours over an app with another signature.
+- The error while adding a TV with another PiPup app now says so. It also comes for an app that answers "not found"
+  or something else than PiPup's state, which used to be "cannot connect" or an unknown error.
+### Fixed
+- **Permissions given over ADB could land in the wrong profile** (PiPup #126, found by @Nazze): overlay, install,
+  TCL auto-start and usage access are now set with `--user 0`. Without it, `appops` uses the profile on screen, for
+  instance a Google TV kids profile.
 ### Docs
 - README: a *Built on ha-pipup* list, starting with [Easy Alerts TV](https://github.com/Ltek/easy-alerts-tv)
   by @Ltek (#73).
@@ -16,7 +31,7 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 - README: a new layout, with a quick start, contents, and tables for the options per TV, the entities, every
   `pipup.show` field, the other actions and both events. *Advanced install* and *Automatic updates* moved from
   *Known limitations* to *Configuration*. Old links keep working.
-- README: install from the Marketplace, which replaces HACS since Home Assistant 2026.11.
+- README: PiPup is in the Marketplace catalog now (HACS before Home Assistant 2026.11): search for it, no link needed.
 - README fixes: the TCL keep-alive example used `binary_sensor.…_reachable` (it is `…_connectivity`) and the
   `install.sh` example `update.…_app` (it is `…_pipup_app`), so a copy of them never ran; the bedtime example did
   nothing on a TV with media session access; `device_id` in `pipup_button` is the app's own id, not Home

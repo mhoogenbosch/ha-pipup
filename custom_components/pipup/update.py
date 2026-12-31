@@ -32,6 +32,7 @@ from .adb import (
     release_apk,
 )
 from .api import PiPupError
+from .app_identity import is_variant
 from .auto_update import parse_time, window_start
 from .const import (
     AUTO_UPDATE_MAX_FAILURES,
@@ -329,7 +330,13 @@ class PiPupUpdateEntity(PiPupEntity, UpdateEntity):
 
     @property
     def latest_version(self) -> str | None:
-        """Latest release tag on GitHub (without leading v)."""
+        """Latest release tag on GitHub (without leading v).
+
+        Nothing newer for another PiPup app: ours has a different signature, so Android
+        would refuse to install it over that one (2.3.0b1).
+        """
+        if is_variant(self.coordinator.data):
+            return self.installed_version
         return self._latest
 
     @property
@@ -477,6 +484,10 @@ class PiPupUpdateEntity(PiPupEntity, UpdateEntity):
         On Android 12+ this completes silently; older devices show the system's
         install confirmation on screen, which has to be accepted with the remote.
         """
+        if is_variant(self.coordinator.data):
+            raise HomeAssistantError(
+                "This TV runs another PiPup app, which PiPup cannot update; see Repairs"
+            )
         if self.in_progress:
             # Normally unreachable from the UI (the button is disabled while
             # in_progress), but an action or automation can still call it.

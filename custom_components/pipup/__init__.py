@@ -30,6 +30,7 @@ from .const import (  # noqa: F401
     DEFAULT_UPDATE_SOURCE,
     DOMAIN,
     ISSUE_ADB_OWN_KEY,
+    ISSUE_OTHER_APP,
     LEGACY_ADB_KEY_ANDROIDTV,
     LEGACY_CONF_ADB_KEY,
 )
@@ -346,6 +347,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: PiPupConfigEntry) -> No
     Everything here is best effort; a TV that is off just keeps its state until the
     integration is set up again (the webhook then 404s and the app ignores it).
     """
+    hass.data.get(DOMAIN, {}).get("other_app_seen", {}).pop(entry.entry_id, None)
+    ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_OTHER_APP}_{entry.entry_id}")
     try:
         await overlay_store(hass, entry.entry_id).async_remove()
     except Exception:  # noqa: BLE001 - removal must never fail

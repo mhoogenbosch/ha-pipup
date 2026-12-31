@@ -628,10 +628,12 @@ class PiPupAdb:
             raise AdbError("install_failed", out)
 
         # the app-ops a reinstall resets and the app cannot set itself
-        await self.shell(f"appops set {PACKAGE} SYSTEM_ALERT_WINDOW allow")
-        await self.shell(f"appops set {PACKAGE} REQUEST_INSTALL_PACKAGES allow")
+        # --user 0: without it appops takes the profile on screen, and a grant given while a
+        # Google TV kids profile is in front would not reach PiPup (PiPup #126)
+        await self.shell(f"appops set --user 0 {PACKAGE} SYSTEM_ALERT_WINDOW allow")
+        await self.shell(f"appops set --user 0 {PACKAGE} REQUEST_INSTALL_PACKAGES allow")
         # TCL only; elsewhere "Unknown operation string", which is fine
-        await self.shell(f"cmd appops set {PACKAGE} android:auto_start allow")
+        await self.shell(f"cmd appops set --user 0 {PACKAGE} android:auto_start allow")
         if self._foreground_app:
             # usage access (app >= 0.33.0), in case this Android resets it with the others
             await self.set_usage_access(True)
@@ -681,7 +683,7 @@ class PiPupAdb:
         without the grant.
         """
         mode = "allow" if allow else "default"
-        await self.shell(f"appops set {PACKAGE} GET_USAGE_STATS {mode}")
+        await self.shell(f"appops set --user 0 {PACKAGE} GET_USAGE_STATS {mode}")
 
     async def set_watch_next(self, allow: bool) -> None:
         """Grant or revoke READ_TV_LISTINGS (2.1.0b5, app >= 1.1.0-beta.5, PiPup #95).

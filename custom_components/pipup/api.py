@@ -67,14 +67,22 @@ class PiPupClient:
                 f"{self._base}/state", headers=self._headers,
                 timeout=aiohttp.ClientTimeout(total=10)
             ) as resp:
-                if resp.status == 400:
-                    # Upstream PiPup without the fork additions answers
-                    # "invalid request" on unknown URIs/methods.
+                if resp.status in (400, 404, 405):
+                    # The original PiPup and most forks answer "invalid request" or
+                    # "not found" on a path they do not know.
                     raise PiPupUnsupportedError(
-                        "PiPup fork with /state support required"
+                        "another PiPup app answers: it has no /state"
                     )
                 resp.raise_for_status()
-                return await resp.json(content_type=None)
+                try:
+                    data = await resp.json(content_type=None)
+                except ValueError:
+                    data = None
+                if not isinstance(data, dict):
+                    raise PiPupUnsupportedError(
+                        "another app answers: /state is not PiPup's"
+                    )
+                return data
         except PiPupError:
             raise
         except (aiohttp.ClientError, TimeoutError) as err:

@@ -4,7 +4,8 @@ Show popups on Android TV and Fire TV from Home Assistant: a message, the doorbe
 remote, **for as long as you want**. And use the TV in return: start apps, press keys, see what is playing.
 
 It works with the [PiPup app](https://github.com/mhoogenbosch/PiPup/releases) (this fork) on the TV. The
-original Play Store version does not work: it lacks the `/state` endpoint and popups without an end time.
+original Play Store version does not work: it lacks the `/state` endpoint and popups without an end time. Other
+versions of PiPup are around as well: see [Another PiPup app on the TV](#another-pipup-app-on-the-tv).
 
 **What you get**
 
@@ -52,12 +53,11 @@ Home Assistant 2026.9 or newer.
 
 **2. The integration, from the Marketplace (recommended)**
 
-1. Settings → Marketplace → **Add from link** (upper right). The Marketplace asks you to connect GitHub for this.
-2. Enter `https://github.com/mhoogenbosch/ha-pipup` and select **Add**
-3. Open "PiPup", install it and restart Home Assistant
+1. Settings → Marketplace, and search for **PiPup**
+2. Open it, install it and restart Home Assistant
 
 The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is part of Home Assistant since 2026.11
-and replaces HACS. On an older version: HACS → ⋮ → Custom repositories, with the same address as *Integration*.
+and replaces HACS. On an older version, search for PiPup in HACS.
 
 **Or by hand:** copy `custom_components/pipup` to your `custom_components/` and restart Home Assistant.
 
@@ -339,6 +339,35 @@ permission itself, the action fails with the adb command in its message.
 > **The overlay permission cannot be fixed from Home Assistant.** Android blocks an app in the background from
 > opening a screen unless it already has that very permission. Open PiPup on the TV and use **Fix** there, or
 > grant it over adb.
+
+**Over adb, use `--user 0`**, as in the commands here: it gives the permission to the TV's main profile, where PiPup
+runs. Without it, adb uses the profile that is on screen at that moment, a kids profile for instance. `install.sh` (app
+≥ 1.5.1-beta.1) and [Advanced install](#advanced-install) (since 2.3.0b1) do this for you.
+
+<a id="another-pipup-app-on-the-tv"></a>
+
+### 🔀 Another PiPup app on the TV
+
+PiPup is open source, and several versions of it exist besides the original in the Play Store. They have the same
+name and use the same port, so they are easy to mix up. This integration works with the app from
+[mhoogenbosch/PiPup](https://github.com/mhoogenbosch/PiPup/releases) only. Since 2.3.0b1 it checks which one answers,
+and raises a **repair** when it is another:
+
+| Repair | What is on the TV | What works |
+|---|---|---|
+| *Another PiPup app runs on …* | the original, or a version without `/state` | nothing: the TV shows as not connected |
+| *… runs another version of PiPup* | a version that answers in the same format | maybe a part, untested. App updates are not offered: Android refuses ours over an app with another signature. Fine with that? Choose **Ignore** |
+
+**To switch to the right app:**
+
+1. Uninstall the other PiPup on the TV: Settings → Apps → PiPup. Android does not install one over the other.
+2. Install the [right app](https://github.com/mhoogenbosch/PiPup#install) and give it its
+   [permissions](#permissions-on-the-tv).
+3. The repair disappears by itself. Usually the TV keeps working under its existing entry; if Home Assistant
+   discovers it as a new TV, see [Removing a TV](#removing-a-tv) for the old one.
+
+The repair comes only after two such answers in a row, and never because a TV is off. While *adding* a TV, the same
+check gives an error in the form.
 
 <a id="entities"></a>
 
@@ -869,7 +898,7 @@ actions:
 The app reads package names and times only, nothing of what is on the screen. It reports the app, not
 which screen (activity) of that app is open. Usage access can also be given on the TV itself (app ≥ 1.5.0,
 see [Permissions on the TV](#permissions-on-the-tv)), or by hand:
-`adb shell appops set nl.rogro82.pipup GET_USAGE_STATS allow`, or `install.sh --apps`.
+`adb shell appops set --user 0 nl.rogro82.pipup GET_USAGE_STATS allow`, or `install.sh --apps`.
 
 **Watch Next** (2.1.0, app ≥ 1.1.0, PiPup #95). Some apps publish no media session, Plex on a
 TCL and a SHIELD among them, so the media player cannot say what they play. Many put what you watch on
@@ -1360,8 +1389,9 @@ condition between 21:00 and 21:15.
 
 ## 🩺 Troubleshooting
 
-- **"unsupported_version" while adding** — the TV runs the original PiPup; sideload the
-  [fork APK](https://github.com/mhoogenbosch/PiPup/releases) first.
+- **"Another PiPup app answers on this device" while adding, or a repair about another PiPup app** — the TV runs the
+  original PiPup or another version of it: see [Another PiPup app on the TV](#another-pipup-app-on-the-tv). Before
+  2.3.0b1 the error said "runs the original PiPup without /state support".
 - **Connectivity sensor off / popup & screen "unknown"** — the TV is off/asleep (FireTV sticks cut
   their network entirely in standby) or the PiPup service is not running. App ≥ 0.12.0 restarts the
   service by itself on boot, including a silent boot after a power cut; on older apps, open the app
@@ -1374,7 +1404,7 @@ condition between 21:00 and 21:15.
   works without any URL reachability.
 - **Popup does not appear at all**, while the action reports no error — the overlay permission is missing;
   the **Permission problem** sensor is on. See [Permissions on the TV](#permissions-on-the-tv), or grant it
-  over adb: `adb shell appops set nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`.
+  over adb: `adb shell appops set --user 0 nl.rogro82.pipup SYSTEM_ALERT_WINDOW allow`.
 - **A popup never goes away** — it was shown with `duration: 0` and a `popup_id`, and `pipup.dismiss` was
   called without that id. Pass the same `popup_id`, or `all: true`.
 - **No `pipup_event`, entities follow only every 15 s** — the TV cannot reach Home Assistant's internal URL.
