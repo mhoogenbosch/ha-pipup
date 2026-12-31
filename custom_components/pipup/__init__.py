@@ -35,7 +35,7 @@ from .const import (  # noqa: F401
     LEGACY_ADB_KEY_ANDROIDTV,
     LEGACY_CONF_ADB_KEY,
 )
-from .coordinator import PiPupCoordinator, popup_ids, regrant_options
+from .coordinator import PiPupCoordinator, popup_ids, regrant_options, watch_keys
 from .overlay import OverlayManager, overlay_store, overlay_subentries
 from .parent import async_link_parent, async_track_parent
 from .services import async_setup_services
@@ -126,6 +126,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PiPupConfigEntry) -> boo
     coordinator.applied_update_source = (
         entry.options.get(CONF_UPDATE_SOURCE) or DEFAULT_UPDATE_SOURCE
     )
+    coordinator.applied_watch = watch_keys(coordinator.data) or []
     coordinator.overlays = OverlayManager(hass, entry, coordinator)
     await coordinator.overlays.async_setup()
     coordinator.applied_pages = entry.options.get(CONF_OVERLAY_PAGES)

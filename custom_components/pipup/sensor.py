@@ -10,10 +10,11 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .coordinator import PiPupCoordinator, popup_ids
+from .coordinator import PiPupCoordinator, popup_ids, watch_keys
 from .entity import PiPupEntity
 from .overlay_entities import async_add_sensors as async_add_overlay_sensors
 
@@ -36,8 +37,22 @@ async def async_setup_entry(
         entities.append(PiPupUptimeSensor(coordinator, entry))
     if "version" in coordinator.data:
         entities.append(PiPupAppVersionSensor(coordinator, entry))
+    # PiPup #119: one sensor per TV value the app follows
+    if (keys := watch_keys(coordinator.data)) is not None:
+        watched = [PiPupWatchSensor(coordinator, entry, key) for key in keys]
+        entities.extend(watched)
+        _remove_unwatched(hass, entry, {sensor.unique_id for sensor in watched})
     async_add_entities(entities)
     async_add_overlay_sensors(coordinator.overlays, async_add_entities)
+
+
+def _remove_unwatched(hass: HomeAssistant, entry, watched: set[str | None]) -> None:
+    """Remove the sensors of TV values that are no longer on the list."""
+    registry = er.async_get(hass)
+    prefix = f"{entry.unique_id or entry.entry_id}_watch_"
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.unique_id.startswith(prefix) and entity.unique_id not in watched:
+            registry.async_remove(entity.entity_id)
 
 
 class PiPupCurrentPopupSensor(PiPupEntity, SensorEntity):
@@ -161,3 +176,35 @@ class PiPupAppVersionSensor(PiPupEntity, SensorEntity):
     def native_value(self) -> str | None:
         """Return the app version reported by the TV."""
         return self.coordinator.data.get("version")
+
+
+class PiPupWatchSensor(PiPupEntity, SensorEntity):
+    """A system property or settings key of the TV that the app follows (PiPup #119).
+
+    The app pushes each change. Unknown while it is not set, or the TV does not let an app
+    read it (the `error` attribute then says why, when the TV says so).
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: PiPupCoordinator, entry, key: str) -> None:
+        """Initialize the sensor for one entry of the list, e.g. prop:sys.tcl.inputid."""
+        super().__init__(coordinator, entry, f"watch_{key}")
+        self._key = key
+        self._attr_name = key.partition(":")[2]
+
+    def _watch(self, part: str) -> Any:
+        watch = self.coordinator.data.get("watch")
+        return ((watch or {}).get(part) or {}).get(self._key)
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the value the TV reported; a state holds 255 characters."""
+        value = self._watch("values")
+        return None if value is None else str(value)[:255]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Why the TV cannot read this key, when it says so."""
+        error = self._watch("errors")
+        return {"error": error} if error else None

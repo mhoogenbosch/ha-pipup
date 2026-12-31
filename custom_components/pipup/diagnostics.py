@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_PUSH_WEBHOOK_ID, CONF_SCREEN_TOKEN
@@ -12,6 +12,18 @@ from .coordinator import PiPupCoordinator
 # The push webhook id is the secret the app needs to post state into HA; the screen
 # token is the one HA needs to get a picture of the screen (1.33.0).
 TO_REDACT = {CONF_PUSH_WEBHOOK_ID, CONF_SCREEN_TOKEN}
+
+
+def _without_watched_values(state: dict[str, Any]) -> dict[str, Any]:
+    """The state with only whether each watched TV value is set (PiPup #119).
+
+    The user picks those values, and this file goes into public issues.
+    """
+    watch = state.get("watch")
+    if not isinstance(watch, dict) or not isinstance(watch.get("values"), dict):
+        return state
+    values = {k: None if v is None else REDACTED for k, v in watch["values"].items()}
+    return {**state, "watch": {**watch, "values": values}}
 
 
 async def async_get_config_entry_diagnostics(
@@ -25,7 +37,7 @@ async def async_get_config_entry_diagnostics(
             "data": async_redact_data(dict(entry.data), TO_REDACT),
             "options": async_redact_data(dict(entry.options), TO_REDACT),
         },
-        "state": coordinator.data,
+        "state": _without_watched_values(coordinator.data),
         "last_update_success": coordinator.last_update_success,
         # the last time lost grants were set back over ADB, and how it ended
         "last_regrant": coordinator.last_regrant,

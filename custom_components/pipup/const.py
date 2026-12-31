@@ -53,6 +53,10 @@ CONF_QUIET_END: Final = "quiet_end"
 # (comma-separated; empty = the control service is switched off).
 CONF_MEDIA_ACCESS: Final = "media_access"
 CONF_CLICK_PACKAGES: Final = "click_packages"
+# TV state push (PiPup #119): the system properties and settings keys the app follows, a
+# comma list of prop:<property> and system:|secure:|global:<settings key>. Sent over ADB
+# only, because the app shows the values without a login. One sensor per key.
+CONF_WATCH_KEYS: Final = "watch_keys"
 # ha-pipup 1.32.0b3 (PiPup #83): also offer and install the app's prereleases (beta.N);
 # only with the ADB install, where Home Assistant downloads the APK itself
 CONF_BETA_UPDATES: Final = "beta_updates"

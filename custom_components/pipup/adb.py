@@ -50,6 +50,7 @@ from .const import (
     CONF_AUTO_UPDATE,
     CONF_CLICK_PACKAGES,
     CONF_FOREGROUND_APP,
+    CONF_WATCH_KEYS,
     CONF_WATCH_NEXT,
     CONF_SCREENSHOT,
     CONF_INSTALL_METHOD,
@@ -79,6 +80,8 @@ CLICK_ACTION = f"{PACKAGE}.SET_CLICK_PACKAGES"
 # app >= 0.33.0 (PiPup #89): the same receiver takes the token that switches
 # GET /screen.jpg on; an empty token switches it off
 SCREEN_ACTION = f"{PACKAGE}.SET_SCREEN_TOKEN"
+# TV state push (PiPup #119): the same receiver takes the list of values to follow
+WATCH_ACTION = f"{PACKAGE}.SET_WATCH"
 # every PiPup accessibility service a reinstall may switch off
 ACCESSIBILITY_COMPONENTS = (ACCESSIBILITY_COMPONENT, CONTROL_COMPONENT)
 # seconds between switching the control service off and on again (see _restart_control_service)
@@ -245,6 +248,7 @@ def adb_ready(options: dict[str, Any], data: dict[str, Any]) -> bool:
         or bool(options.get(CONF_MEDIA_ACCESS))
         or bool(options.get(CONF_FOREGROUND_APP))
         or bool(options.get(CONF_WATCH_NEXT))
+        or bool(options.get(CONF_WATCH_KEYS))
         or bool(options.get(CONF_SCREENSHOT))
         or bool(options.get(CONF_ADB_REGRANT))
     )
@@ -785,6 +789,17 @@ class PiPupAdb:
             raise AdbError("grant_failed", out)
         # already on: off and on again, so it gets the installed app's capabilities
         await self._switch_control_service(bool(packages) or keep_service, restart=bool(packages))
+
+    async def set_watch_keys(self, keys: list[str]) -> None:
+        """Set the TV values the app follows and pushes; an empty list stops it (PiPup #119)."""
+        value = ",".join(keys)
+        out = await self.shell(
+            f"am broadcast -f 0x20 -n {CLICK_RECEIVER} -a {WATCH_ACTION} "
+            f'--es keys "{value}"'
+        )
+        # An app without it answers result=0; a list it refuses, "invalid".
+        if "result=1" not in out or (value and f'data="{value}"' not in out):
+            raise AdbError("grant_failed", out)
 
     async def _restart_control_service(self) -> None:
         """Switch PiPup's control service off and on, leaving every other service as is.
