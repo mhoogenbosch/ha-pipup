@@ -170,7 +170,7 @@ for what you switch on here.
 |---|---|---|
 | Install method | **App self-update** (as before) / **Auto** (app on Android 12+, ADB below) / **ADB** | App self-update |
 | ADB port | the TV's network-debugging port | 5555 |
-| Set lost permissions back over ADB | on / off, see [Lost permissions](#lost-permissions-set-back-over-adb) (2.3.0b2) | off |
+| Set lost permissions back over ADB | on / off, see [Lost permissions](#lost-permissions-set-back-over-adb) (2.3.0) | off |
 | Automatic updates | on / off, see [Automatic updates](#automatic-updates) | off |
 | Beta versions of the app | on / off, see [Beta versions](#beta-versions-of-the-app); needs the ADB install | off |
 | Quiet window from / until | local time; may cross midnight, and the same start and end = all day | 03:00–05:00 |
@@ -369,7 +369,7 @@ permission itself, the action fails with the adb command in its message.
 
 **Over adb, use `--user 0`**, as in the commands here: it gives the permission to the TV's main profile, where PiPup
 runs. Without it, adb uses the profile that is on screen at that moment, a kids profile for instance. `install.sh` (app
-≥ 1.5.1-beta.1) and [Advanced install](#advanced-install) (since 2.3.0b1) do this for you.
+≥ 1.6.0) and [Advanced install](#advanced-install) (since 2.3.0) do this for you.
 
 <a id="another-pipup-app-on-the-tv"></a>
 
@@ -377,7 +377,7 @@ runs. Without it, adb uses the profile that is on screen at that moment, a kids 
 
 PiPup is open source, and several versions of it exist besides the original in the Play Store. They have the same
 name and use the same port, so they are easy to mix up. This integration works with the app from
-[mhoogenbosch/PiPup](https://github.com/mhoogenbosch/PiPup/releases) only. Since 2.3.0b1 it checks which one answers,
+[mhoogenbosch/PiPup](https://github.com/mhoogenbosch/PiPup/releases) only. Since 2.3.0 it checks which one answers,
 and raises a **repair** when it is another:
 
 | Repair | What is on the TV | What works |
@@ -475,7 +475,7 @@ Shows a popup on the TVs in the target. Every field is optional.
 | `popup_width` | a fixed width in px, padding included; the text wraps (app ≥ 1.1.0). Media keeps its own size, so give at least that width. `0` = follow the content |
 | `padding` | px around the content; 20 is the classic look, 0 nearly borderless (app ≥ 0.19.1) |
 | `fullscreen` | cover the whole screen, system bars included (app ≥ 0.29.1). Only matters on tablets and panels |
-| `touch` | `false` lets touches through to the app behind the popup, for tablets and panels. On Android 12+ the popup is then slightly see-through. Unset, a popup takes them (Android 8+). A popup with buttons always takes them (app ≥ 1.6.0-beta.1) |
+| `touch` | `false` lets touches through to the app behind the popup, for tablets and panels. On Android 12+ the popup is then slightly see-through. Unset, a popup takes them (Android 8+). A popup with buttons always takes them (app ≥ 1.6.0) |
 
 **🎨 Look**
 
@@ -991,7 +991,7 @@ The settings of an overlay, each an entity on its device:
 | **Padding**, **Corner radius**, **Border width**, **Border color** | the frame, in px and `#RRGGBB` |
 | **Background color**, **Background opacity**, **Page opacity**, **Transparent** | how much of the TV picture shows through |
 | **Animation**, **Sound**, **Muted** | how it opens, a chime, and the sound of the page itself |
-| **Takes touches** | off = touches go to the app behind the overlay, for tablets and panels; on Android 12+ it is then slightly see-through (app ≥ 1.6.0-beta.1) |
+| **Takes touches** | off = touches go to the app behind the overlay, for tablets and panels; on Android 12+ it is then slightly see-through (app ≥ 1.6.0) |
 | **Redraw on top** | where a changed overlay comes back |
 
 <a id="blueprints"></a>
@@ -1420,7 +1420,7 @@ condition between 21:00 and 21:15.
 
 - **"Another PiPup app answers on this device" while adding, or a repair about another PiPup app** — the TV runs the
   original PiPup or another version of it: see [Another PiPup app on the TV](#another-pipup-app-on-the-tv). Before
-  2.3.0b1 the error said "runs the original PiPup without /state support".
+  2.3.0 the error said "runs the original PiPup without /state support".
 - **Connectivity sensor off / popup & screen "unknown"** — the TV is off/asleep (FireTV sticks cut
   their network entirely in standby) or the PiPup service is not running. App ≥ 0.12.0 restarts the
   service by itself on boot, including a silent boot after a power cut; on older apps, open the app

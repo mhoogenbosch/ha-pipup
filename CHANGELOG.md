@@ -8,6 +8,18 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+
+## [v2.3.0] — 2027-01-01 (lost permissions set back over ADB, popups that let touches through; with app 1.6.0)
+The stable release of 2.3.0b1, 2.3.0b2 and 2.3.0b3 (below), with the same code. Goes with app 1.6.0. Nothing to
+change in your automations; both additions by @davbebawy do nothing until you use them.
+### Added
+- **Lost permissions set back over ADB** (by @davbebawy, PiPup #126): option in Advanced install, off by default.
+  Confirmed on two TCL TVs (Android 12 and 14) and a Fire TV Stick. See 2.3.0b2.
+- **`touch` on `pipup.show`** and a **Takes touches** switch on every overlay *(app ≥ 1.6.0)*, by @davbebawy. See 2.3.0b2.
+- **A repair when the TV runs another PiPup app**, and no app updates offered for it. See 2.3.0b1.
+### Fixed
+- **Permissions given over ADB could land in the wrong profile** (PiPup #126, found by @Nazze). See 2.3.0b1 and 2.3.0b2.
+- The options of a TV read better on a phone. See 2.3.0b3.
 ### Documentation
 - Troubleshooting: what to do when the TV never asks *Allow USB debugging?* (PiPup #119, found by @davbebawy).
 
