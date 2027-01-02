@@ -923,6 +923,18 @@ actions:
       message: "now shows {{ trigger.to_state.attributes.source }}"
 ```
 
+**HDMI inputs.** Some TVs show an HDMI input with an app of their own, and then you can trigger on it too. On a
+TCL with Fire TV it is `source: Inputs` (`com.amazon.tv.inputpreference.service`), reported by @sedgett (#75).
+It does not tell which HDMI port. On other TVs, switch to HDMI and look at `source` in Developer tools → States:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room_tv
+    attribute: source
+    to: Inputs
+```
+
 The app reads package names and times only, nothing of what is on the screen. It reports the app, not
 which screen (activity) of that app is open. Usage access can also be given on the TV itself (app ≥ 1.5.0,
 see [Permissions on the TV](#permissions-on-the-tv)), or by hand:

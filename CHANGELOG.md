@@ -8,6 +8,8 @@ full story in English and Dutch. Features marked *(app ≥ x.y.z)* need a matchi
 [PiPup app](https://github.com/mhoogenbosch/PiPup) on the TV.
 
 ## [Unreleased]
+### Documentation
+- README: how to trigger on an HDMI input with *The app in front* (#75, tested by @sedgett on a TCL with Fire TV).
 
 ## [v2.3.0] — 2027-01-01 (lost permissions set back over ADB, popups that let touches through; with app 1.6.0)
 The stable release of 2.3.0b1, 2.3.0b2 and 2.3.0b3 (below), with the same code. Goes with app 1.6.0. Nothing to
