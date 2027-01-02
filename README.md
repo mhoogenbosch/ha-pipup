@@ -1077,6 +1077,12 @@ below* (3 W) for *Done after* (5 min) shows the card. Give it a toggle helper (`
 own: that remembers "running" across a Home Assistant restart, and a 5-minute check catches a finish
 whose quiet period was interrupted by one. Optional: only show the card when a TV screen is on.
 
+### From the community
+
+- **[Fire TV - Smart Volume Control](https://gist.github.com/sedgett/2194c9229dbd7bb059dbae28a0b3aed9)** by
+  @sedgett (#75): sets a fixed volume per source (HDMI input, Netflix, YouTube, …) with `pipup.send_key` and
+  shows the change in a popup. Needs [The app in front](#the-app-in-front). Maintained by its author; not tested by this project.
+
 <a id="examples"></a>
 
 ## 💡 Examples
